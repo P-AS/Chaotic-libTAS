@@ -82,7 +82,8 @@ uint32_t GameEventsXcb::getTopLevelWindow(uint32_t window)
         xcb_query_tree_reply_t *reply = xcb_query_tree_reply(context->conn, qt_cookie, &error);
 
         if (error) {
-            std::cerr << "Could not get xcb_query_tree, X error" << error->error_code << std::endl;
+            std::cerr << "Could not get xcb_query_tree, X error " << static_cast<int>(error->error_code) << std::endl;
+            free(error);
             return 0;
         }
 
@@ -233,15 +234,31 @@ bool GameEventsXcb::haveFocus()
 {
     xcb_window_t focus_window;
 
-    xcb_generic_error_t* error;
+    xcb_generic_error_t* error = nullptr;
     xcb_get_input_focus_cookie_t focus_cookie = xcb_get_input_focus(context->conn);
     xcb_get_input_focus_reply_t* focus_reply = xcb_get_input_focus_reply(context->conn, focus_cookie, &error);
-    if (error) {
-        std::cerr << "Could not get focussed window, X error" << error->error_code << std::endl;
+    if (error || !focus_reply) {
+        if (error)
+            std::cerr << "Could not get focussed window, X error " << static_cast<int>(error->error_code) << std::endl;
+        free(error);
+        free(focus_reply);
+        return false;
     }
 
     focus_window = focus_reply->focus;
     free(focus_reply);
+
+    /* Without a window manager, the focus is usually PointerRoot: the keyboard
+     * goes to the window under the pointer. PointerRoot and None are not
+     * windows, so querying their tree fails. */
+    if (focus_window == XCB_INPUT_FOCUS_POINTER_ROOT) {
+        xcb_window_t root = xcb_setup_roots_iterator(xcb_get_setup(context->conn)).data->root;
+        xcb_query_pointer_reply_t* pointer_reply = xcb_query_pointer_reply(context->conn, xcb_query_pointer(context->conn, root), nullptr);
+        focus_window = pointer_reply ? pointer_reply->child : XCB_NONE;
+        free(pointer_reply);
+    }
+    if (focus_window == XCB_NONE)
+        return false;
 
     return (getTopLevelWindow(focus_window) == getTopLevelWindow(context->game_window));
 }

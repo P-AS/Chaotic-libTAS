@@ -21,6 +21,10 @@ display, libTAS built from `next` with `cmake`. Games used for testing:
   `usr/lib`, software renderer drawing with `SDL_UpdateWindowSurface()`). Works
   with `SRB2CLASSICWADDIR` set to `usr/share/games/srb2classic`, see
   [SDL3 games](#sdl3-games).
+- **Sonic XG** (Time Attack Preview 1.2 AppImage, extracted, GameMaker
+  v2026.0 "YoYo Games Linux Runner V1.3", 64-bit, GLX, OpenAL Soft and its
+  other libraries in `usr/lib`). Works with the defaults, see
+  [GameMaker games](#gamemaker-games).
 
 ## Basics that matter for a native game
 
@@ -497,6 +501,43 @@ picture scaled). The SDL2 hook still does not restore the size.
 - The system SDL3 (3.5.0) has more functions than `SDL3_dynapi_procs.h`
   (`The game loaded more functions that intended`): the extra functions are not
   hooked. Nothing used by these two games was missing.
+
+## GameMaker games
+
+Sonic XG (Time Attack Preview 1.2) is a GameMaker runner with the game data in
+`usr/bin/assets/game.unx`; run `usr/bin/Sonic_XG` of the extracted AppImage
+from `usr/bin`. libTAS recognizes it (`GameMaker Studio game detected`) and
+adds the time-tracking of the monotonic `clock_gettime()`. It needs nothing
+else: no SDL, it draws with GLX, reads the keyboard from X events and the
+joysticks from `/dev/input/js*`, and plays its audio with OpenAL Soft, which
+falls back to ALSA because the PulseAudio mainloop hooks fail on purpose (the
+game prints `Failed to create a PulseAudio mainloop`, which is expected).
+
+Checked: the intro is skipped with Return and the game reaches Final Fall
+Zone around frame 1250 (mashing Return from frame 100), two runs with the same
+inputs give the same picture at frame 1450, a savestate saved at frame 1260
+and loaded at frame 1320 gives the same picture at frame 1400 as a run
+without it, and an encode has the audio. Not checked yet: a full movie,
+joystick input, the game's own replays (it has a floating point resync file,
+`.sync`, for them), fast-forward.
+
+Problems found:
+
+- Every sleep of the game logged `No SDL versions were detected!`: the check
+  for the internal waits of SDL3 (ac3ef5d0) called `get_sdlversion()` first,
+  which never caches a failed detection, so it ran three `dlopen()` and an
+  error log at each sleep (20 000 lines in 25 s). The caller library is now
+  checked first.
+- Without a window manager (the test display), the X focus is `PointerRoot`,
+  and `GameEventsXcb::haveFocus()` queried the tree of window 1, printing
+  `Could not get xcb_query_tree, X error` about 50 times per second. It now
+  takes the window under the pointer for `PointerRoot`, and no window for
+  `None`. Not specific to this game.
+- The game saves in `$HOME/.config/Sonic_XG` (`SavePrePend` in its output),
+  ignoring `XDG_CONFIG_HOME`: test with a private `HOME` too, or the game
+  writes over the real `options.txt` and `times.txt` when it quits.
+- Without fast-forward it runs at 60 fps, so a 30 s test reaches about frame
+  1500: skip the intro by mashing Return from frame 100.
 
 ## Regression check of the changes for La-Mulana
 

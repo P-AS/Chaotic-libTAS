@@ -366,6 +366,9 @@
 * Hex viewer: fix reading past the selected bytes when showing their value
 * Steam: fix sizes and file handles printed wrong in the virtual Steam logs
 * Wine: fix compilation warnings of the xinput and steam_api dlls with -pedantic
+* Fix an error logged at every sleep of games without SDL (GameMaker games)
+* Fix the hotkey focus check failing on every event without a window
+  manager, flooding the output with xcb_query_tree errors
 
 ## [1.4.8] - 2026-05-14
 ### Added

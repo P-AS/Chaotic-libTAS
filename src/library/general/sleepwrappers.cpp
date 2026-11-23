@@ -164,16 +164,17 @@ void transfer_sleep(const struct timespec &ts, struct timespec *rem)
 
 /* Return if a sleep was called from inside the SDL3 library of an SDL3 game.
  * The delay functions of SDL are hooked, so these are only the waits of SDL
- * itself, such as for the window manager in SDL_SyncWindow(). */
+ * itself, such as for the window manager in SDL_SyncWindow().
+ * The caller is checked first: a game without SDL never gets a version, so
+ * get_sdlversion() would detect it again (and log an error) at each sleep. */
 static bool isSDL3Internal(void* caller)
 {
-    if (get_sdlversion() != 3)
-        return false;
-
     Dl_info info;
     if (!dladdr(caller, &info) || !info.dli_fname)
         return false;
-    return strstr(info.dli_fname, "libSDL3") != nullptr;
+    if (!strstr(info.dli_fname, "libSDL3"))
+        return false;
+    return get_sdlversion() == 3;
 }
 
 /* The private SDL libraries of sdl2-compat and sdl12-compat sleep internally where
