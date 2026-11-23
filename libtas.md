@@ -539,6 +539,36 @@ Problems found:
 - Without fast-forward it runs at 60 fps, so a 30 s test reaches about frame
   1500: skip the intro by mashing Return from frame 100.
 
+Reading the game state from Lua (for a HUD script, kept outside the repo).
+The build is YYC (no `CODE` or `VARI` chunk in `game.unx`, the game code is
+compiled into the executable), and the executable is not PIE, so these
+addresses are fixed for this build:
+
+- The C++ RTTI is kept in the stripped binary: the `CInstance` vtable
+  (`0xfa2fc0`) is found from the `9CInstance` typeinfo, and a scan of a memory
+  dump for it lists every instance.
+- `CInstance`: `+0x08` variable map, `+0x88` `CObjectGM*`, `+0xb4` id, `+0xb8`
+  object index (the order of the `OBJT` chunk, `obj_player` is 124), `+0xec`
+  and `+0xf0` x and y (float), then xstart, ystart, xprevious, yprevious,
+  direction, speed, friction, gravity direction, gravity, hspeed, vspeed
+  (unused by this game) and the bounding box.
+- The variable map is `{int size, used, mask, _; elements*}`, elements are
+  `{RValue*, int key, uint hash}` with `hash = key + 1` and linear probing.
+  `RValue` is `{8 byte value, int flags, int kind}` (kind 0 real).
+- YYC keeps a table of `{const char* name, int64 id}` for the instance
+  variables (`0x14d7270`, 1499 entries, `spindash_rev` is 101198).
+- The object hash map is pointed by `0x157e040`: `{buckets*, int mask, int
+  count}`, a bucket is `{first, last}` of nodes `{prev, next, int key,
+  CObjectGM*}`. `CObjectGM` has its name at `+0x0` and its instance list at
+  `+0x50` (nodes `{next, prev, CInstance*}`).
+- Player variables: `x_speed`, `y_speed`, `ground_speed`, `spindash_rev`,
+  `state` (0 on the ground, 4 crouching, 5 spindash, 21 the fall at the start
+  of Final Fall).
+- To find a pointer chain from static memory, dump the writable mappings of
+  the paused game (`/proc/<pid>/mem`) and search backwards from the target
+  with numpy; prefer structural roots (hash maps of the runner) to the many
+  incidental chains.
+
 ## Regression check of the changes for La-Mulana
 
 Old build (the commit before) against new build, two runs each at normal speed
