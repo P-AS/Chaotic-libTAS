@@ -538,6 +538,18 @@ Problems found:
   writes over the real `options.txt` and `times.txt` when it quits.
 - Without fast-forward it runs at 60 fps, so a 30 s test reaches about frame
   1500: skip the intro by mashing Return from frame 100.
+- A `libtas.so` of v1.4.8 built with LTO (`-flto`) leaves the game stuck at
+  frame 0, using a full CPU, with `We detected some softlocks` warnings and no
+  window. The Arch AUR package is built with makepkg's default `lto` option, so
+  it failed even though v1.4.8 built without LTO works (a first bisect over
+  v1.4.8..master without LTO was meaningless for this reason). Only the library
+  matters: the packaged program works with a non-LTO library. A bisect with LTO
+  builds found the fix, upstream f29fca45 (#749): `Global::shared_config` and
+  `Global::game_info` were dynamically initialized globals, and with LTO their
+  initializer ran after the library constructor had received the settings from
+  the program, resetting them to the defaults (probably losing the
+  `clock_gettime()` time-tracking that GameMaker games need, not checked).
+  They are `constinit` since. `next` and upstream master built with LTO work.
 
 Reading the game state from Lua (for a HUD script, kept outside the repo).
 The build is YYC (no `CODE` or `VARI` chunk in `game.unx`, the game code is
