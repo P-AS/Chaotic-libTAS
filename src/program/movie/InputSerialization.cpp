@@ -337,7 +337,7 @@ int InputSerialization::readMouseFrame(std::istringstream& input_string, AllInpu
 
 int InputSerialization::readControllerFrame(std::istringstream& input_string, AllInputs& inputs, int joy)
 {
-    if ((joy < 0) || (joy > AllInputs::MAXJOYS))
+    if ((joy < 0) || (joy >= AllInputs::MAXJOYS))
     return -1;
 
     char d;

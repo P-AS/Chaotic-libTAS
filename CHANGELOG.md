@@ -373,6 +373,7 @@
   manager, flooding the output with xcb_query_tree errors
 * RAM search: fix wrong results when comparing to the previous value, because
   the scan threads shared it
+* Fix a memory corruption when loading a movie with a controller number of 5
 
 ## [1.4.8] - 2026-05-14
 ### Added
