@@ -375,6 +375,7 @@
   the scan threads shared it
 * Fix a memory corruption when loading a movie with a controller number of 5
 * Fix the framerate being recorded with a null denominator in each frame
+* aarch64: fix a random crash when several threads link the same function
 
 ## [1.4.8] - 2026-05-14
 ### Added

@@ -898,6 +898,12 @@ Not done:
 - A build with `-DLIBTAS_I386_LIB_ONLY=ON` in its own directory puts
   `libtas32.so` in its own `lib/`: copy it to `build/lib`, next to
   `libtas.so`, or pass `--libtas32-so-path`.
+- `link_function()` stored the result of each lookup directly in the function
+  pointer. `dlvsym()` with the x86_64 version `GLIBC_2.3.2` fails on aarch64, so
+  it stored null first, and could reset a pointer that another thread had just
+  linked and was about to call. Seen once, as a jump to 0 in
+  `pthread_cond_wait()` when llvmpipe started its threads after a restart of the
+  game. Now only a valid pointer is stored.
 
 ## Open problems
 

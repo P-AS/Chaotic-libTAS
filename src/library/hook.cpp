@@ -34,28 +34,34 @@ namespace libtas {
 void* link_function(void** function, const char* source, const char* library, const char *version /*= nullptr*/)
 {
     /* Test if function is already linked */
-    if (*function != nullptr)
-        return *function;
+    void* symbol = __atomic_load_n(function, __ATOMIC_ACQUIRE);
+    if (symbol != nullptr)
+        return symbol;
+
+    /* Several threads can link the same function at the same time, so only
+     * store a valid pointer: storing the null result of a failed lookup could
+     * reset the pointer that another thread has just linked and is calling. */
 
     /* First try to link it from the global namespace */
 #ifdef __linux__
     if (version)
-        *function = dlvsym(RTLD_NEXT, source, version);
-    if (*function == nullptr)
+        symbol = dlvsym(RTLD_NEXT, source, version);
+    if (symbol == nullptr)
 #endif
-        NATIVECALL(*function = dlsym(RTLD_NEXT, source));
+        NATIVECALL(symbol = dlsym(RTLD_NEXT, source));
 
-    if (*function != nullptr) {
+    if (symbol != nullptr) {
+        __atomic_store_n(function, symbol, __ATOMIC_RELEASE);
         /* Gather from which library was the function imported */
         Dl_info info;
-        int res = dladdr(*function, &info);
+        int res = dladdr(symbol, &info);
         if (res != 0) {
-            LOG(LL_DEBUG, LCF_HOOK, "Imported symbol %s function : %p (from %s)", source, *function, info.dli_fname);
+            LOG(LL_DEBUG, LCF_HOOK, "Imported symbol %s function : %p (from %s)", source, symbol, info.dli_fname);
         }
         else {
-        LOG(LL_DEBUG, LCF_HOOK, "Imported symbol %s function : %p", source, *function);
+        LOG(LL_DEBUG, LCF_HOOK, "Imported symbol %s function : %p", source, symbol);
         }
-        return *function;
+        return symbol;
     }
 
     if (library != nullptr) {
@@ -72,11 +78,12 @@ void* link_function(void** function, const char* source, const char* library, co
             NATIVECALL(handle = dlopen(libpath.c_str(), RTLD_LAZY));
 
             if (handle != NULL) {
-                NATIVECALL(*function = dlsym(handle, source));
+                NATIVECALL(symbol = dlsym(handle, source));
 
-                if (*function != nullptr) {
-                    LOG(LL_DEBUG, LCF_HOOK, "Imported from lib %s symbol %s function : %p", libpath.c_str(), source, *function);
-                    return *function;
+                if (symbol != nullptr) {
+                    __atomic_store_n(function, symbol, __ATOMIC_RELEASE);
+                    LOG(LL_DEBUG, LCF_HOOK, "Imported from lib %s symbol %s function : %p", libpath.c_str(), source, symbol);
+                    return symbol;
                 }
             }
         }
@@ -85,14 +92,15 @@ void* link_function(void** function, const char* source, const char* library, co
         NATIVECALL(handle = dlopen(library, RTLD_LAZY));
 
         if (handle != NULL) {
-            NATIVECALL(*function = dlsym(handle, source));
+            NATIVECALL(symbol = dlsym(handle, source));
 
-            if (*function != nullptr) {
-                LOG(LL_DEBUG, LCF_HOOK, "Imported from lib %s symbol %s function : %p", library, source, *function);
+            if (symbol != nullptr) {
+                __atomic_store_n(function, symbol, __ATOMIC_RELEASE);
+                LOG(LL_DEBUG, LCF_HOOK, "Imported from lib %s symbol %s function : %p", library, source, symbol);
 
                 /* Add the library to our set of libraries */
                 add_lib(library);
-                return *function;
+                return symbol;
             }
         }
     }
@@ -128,11 +136,12 @@ void* link_function(void** function, const char* source, const char* library, co
                 NATIVECALL(handle = dlopen(image.imageFilePath, RTLD_NOLOAD | RTLD_LAZY));
                     
                 if (handle != NULL) {
-                    NATIVECALL(*function = dlsym(handle, source));
+                    NATIVECALL(symbol = dlsym(handle, source));
                     dlclose(handle);
-                    if (*function != nullptr) {
-                        LOG(LL_DEBUG, LCF_HOOK, "Imported from mach lib %s symbol %s function: %p", image.imageFilePath, source, *function);
-                        return *function;
+                    if (symbol != nullptr) {
+                        __atomic_store_n(function, symbol, __ATOMIC_RELEASE);
+                        LOG(LL_DEBUG, LCF_HOOK, "Imported from mach lib %s symbol %s function: %p", image.imageFilePath, source, symbol);
+                        return symbol;
                     }
                 }
             }
@@ -141,8 +150,6 @@ void* link_function(void** function, const char* source, const char* library, co
 #endif
 
     LOG(LL_ERROR, LCF_HOOK, "Could not import symbol %s", source);
-
-    *function = nullptr;
     return nullptr;
 }
 
