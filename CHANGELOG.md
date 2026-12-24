@@ -371,6 +371,8 @@
 * Fix an error logged at every sleep of games without SDL (GameMaker games)
 * Fix the hotkey focus check failing on every event without a window
   manager, flooding the output with xcb_query_tree errors
+* RAM search: fix wrong results when comparing to the previous value, because
+  the scan threads shared it
 
 ## [1.4.8] - 2026-05-14
 ### Added

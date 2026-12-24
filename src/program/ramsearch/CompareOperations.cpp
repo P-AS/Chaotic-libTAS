@@ -29,39 +29,39 @@
 static MemValueType compare_value;
 static MemValueType different_value;
 
-typedef bool (*compare_t)(const MemValueType*);
+typedef bool (*compare_t)(const MemValueType* value, const MemValueType* reference);
 static compare_t compare_method;
 
 static int value_type;
 
 #define DEFINE_CHECK_TYPED(T) \
-static bool check_equal_##T(const MemValueType* value) \
+static bool check_equal_##T(const MemValueType* value, const MemValueType* reference) \
 {\
-    return value->v_##T == compare_value.v_##T;\
+    return value->v_##T == reference->v_##T;\
 }\
-static bool check_notequal_##T(const MemValueType* value) \
+static bool check_notequal_##T(const MemValueType* value, const MemValueType* reference) \
 {\
-    return value->v_##T != compare_value.v_##T;\
+    return value->v_##T != reference->v_##T;\
 }\
-static bool check_less_##T(const MemValueType* value) \
+static bool check_less_##T(const MemValueType* value, const MemValueType* reference) \
 {\
-    return value->v_##T < compare_value.v_##T;\
+    return value->v_##T < reference->v_##T;\
 }\
-static bool check_greater_##T(const MemValueType* value) \
+static bool check_greater_##T(const MemValueType* value, const MemValueType* reference) \
 {\
-    return value->v_##T > compare_value.v_##T;\
+    return value->v_##T > reference->v_##T;\
 }\
-static bool check_lessequal_##T(const MemValueType* value) \
+static bool check_lessequal_##T(const MemValueType* value, const MemValueType* reference) \
 {\
-    return value->v_##T <= compare_value.v_##T;\
+    return value->v_##T <= reference->v_##T;\
 }\
-static bool check_greaterequal_##T(const MemValueType* value) \
+static bool check_greaterequal_##T(const MemValueType* value, const MemValueType* reference) \
 {\
-    return value->v_##T>= compare_value.v_##T;\
+    return value->v_##T>= reference->v_##T;\
 }\
-static bool check_different_##T(const MemValueType* value) \
+static bool check_different_##T(const MemValueType* value, const MemValueType* reference) \
 {\
-    return (value->v_##T - compare_value.v_##T) == different_value.v_##T;\
+    return (value->v_##T - reference->v_##T) == different_value.v_##T;\
 }\
 
 DEFINE_CHECK_TYPED(int8_t)
@@ -100,14 +100,14 @@ switch(compare_operator) {\
         break;\
 }\
 
-static bool check_equal_array(const MemValueType* value)
+static bool check_equal_array(const MemValueType* value, const MemValueType* reference)
 {
-    return 0 == memcmp(value->v_array, compare_value.v_array, compare_value.v_array[RAM_ARRAY_MAX_SIZE]);
+    return 0 == memcmp(value->v_array, reference->v_array, reference->v_array[RAM_ARRAY_MAX_SIZE]);
 }
 
-static bool check_equal_string(const MemValueType* value)
+static bool check_equal_string(const MemValueType* value, const MemValueType* reference)
 {
-    return 0 == strncmp(value->v_cstr, compare_value.v_cstr, RAM_ARRAY_MAX_SIZE);
+    return 0 == strncmp(value->v_cstr, reference->v_cstr, RAM_ARRAY_MAX_SIZE);
 }
 
 void CompareOperations::init(int vt, CompareOperator compare_operator, MemValueType compare_v, MemValueType different_v)
@@ -164,11 +164,12 @@ void CompareOperations::init(CompareOperator compare_operator, MemValueType comp
 
 bool CompareOperations::check_value(const void* value)
 {
-    return compare_method(static_cast<const MemValueType*>(value));
+    return compare_method(static_cast<const MemValueType*>(value), &compare_value);
 }
 
 bool CompareOperations::check_previous(const void* value, const void* old_value)
 {
-    compare_value = *static_cast<const MemValueType*>(old_value);
-    return compare_method(static_cast<const MemValueType*>(value));
+    /* Several scan threads run this at the same time, so the old value must not
+     * go through the static compare value */
+    return compare_method(static_cast<const MemValueType*>(value), static_cast<const MemValueType*>(old_value));
 }
