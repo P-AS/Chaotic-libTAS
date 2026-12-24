@@ -86,6 +86,7 @@
 * Add the time-tracking thresholds to the --set command-line option, as
   main_gettimes_threshold.<function> and sec_gettimes_threshold.<function>
 * SDL3: support games drawing with SDL_UpdateWindowSurface() (SRB2 Classic)
+* Lua: show script errors in the Lua console
 
 ### Changed
 

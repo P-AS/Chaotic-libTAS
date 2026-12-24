@@ -19,6 +19,7 @@
 
 #include "NamedLuaFunction.h"
 #include "Main.h"
+#include "Print.h"
 
 extern "C" {
 #include <lauxlib.h>
@@ -48,7 +49,9 @@ void NamedLuaFunction::call()
 
     /* call the callback */
     if ( 0 != lua_pcall( lua_state, 0, 0, 0 ) ) {
-        std::cerr << "Failed to call the callback: " << lua_tostring( lua_state, -1 ) << std::endl;
+        const char* error = lua_tostring( lua_state, -1 );
+        std::cerr << "Failed to call the callback: " << (error ? error : "unknown error") << std::endl;
+        emit Print::get().signalPrint(QString("Error in %1: %2").arg(file.c_str(), error ? error : "unknown error"));
         lua_pop(lua_state, 1);
         return;
     }

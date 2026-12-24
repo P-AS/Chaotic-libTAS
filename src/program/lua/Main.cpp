@@ -73,7 +73,9 @@ int Lua::Main::run(lua_State* lua_state, std::filesystem::path filename)
     int status = luaL_dofile(lua_state, filename.c_str());
     if (status != 0) {
         std::cerr << "Error " << status << " loading lua script " << filename << std::endl;
-        std::cerr << lua_tostring(lua_state, -1) << std::endl;
+        const char* error = lua_tostring(lua_state, -1);
+        std::cerr << (error ? error : "unknown error") << std::endl;
+        emit Print::get().signalPrint(QString("Error loading %1: %2").arg(filename.c_str(), error ? error : "unknown error"));
         lua_pop(lua_state, 1);
         return -1;
     }
