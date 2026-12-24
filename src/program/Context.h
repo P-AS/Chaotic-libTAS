@@ -67,9 +67,10 @@ struct Context {
     /* frame count */
     uint64_t framecount = 0;
 
-    /* current framerate */
-    uint32_t current_framerate_num;
-    uint32_t current_framerate_den;
+    /* current framerate. Must match the initial values of the fields of the main
+     * window, which only update these when they change */
+    uint32_t current_framerate_num = 1;
+    uint32_t current_framerate_den = 1;
 
     /* current elapsed time since the game startup */
     int64_t current_time_sec;
