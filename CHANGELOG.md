@@ -87,6 +87,10 @@
   main_gettimes_threshold.<function> and sec_gettimes_threshold.<function>
 * SDL3: support games drawing with SDL_UpdateWindowSurface() (SRB2 Classic)
 * Lua: show script errors in the Lua console
+* Add an MCP server (Tools > MCP Server...), that lets an AI agent look at the
+  game, its memory and the movie, and change them if allowed
+* Add the --mcp-server, --mcp-allow-changes and --mcp-bridge command-line
+  options
 
 ### Changed
 

@@ -36,6 +36,8 @@
 #include "LuaConsoleWindow.h"
 #include "MovieSettingsWindow.h"
 #include "WindowManager.h"
+#include "McpWindow.h"
+#include "mcp/McpServer.h"
 #include "ErrorChecking.h"
 #include "settings/SettingsWindow.h"
 
@@ -138,6 +140,7 @@ MainWindow::MainWindow(Context* c) : QMainWindow(), context(c)
     QString title = QString("libTAS v%1.%2.%3").arg(MAJORVERSION).arg(MINORVERSION).arg(PATCHVERSION);
 #endif
 
+    baseTitle = title;
     setWindowTitle(title);
 
     /* Create the object that will launch and communicate with the game,
@@ -164,6 +167,9 @@ MainWindow::MainWindow(Context* c) : QMainWindow(), context(c)
     connect(gameLoop->gameEvents, &GameEvents::savestatePerformed, this, &MainWindow::slotRegisterSavestate, Qt::QueuedConnection);
     connect(gameLoop, &GameLoop::getTimeTrace, this, &MainWindow::slotAddTimeTrace, Qt::QueuedConnection);
     connect(gameLoop, &GameLoop::statusChanged, this, &MainWindow::slotUpdateSettingsWindow, Qt::QueuedConnection);
+
+    mcpServer = new McpServer(context, this);
+    connect(mcpServer, &McpServer::stateChanged, this, &MainWindow::updateTitle);
 
     /* Menu */
     createActions();
@@ -475,6 +481,7 @@ MainWindow::MainWindow(Context* c) : QMainWindow(), context(c)
 
 MainWindow::~MainWindow()
 {
+    mcpServer->stop();
     delete windowManager;
     delete gameLoop;
 
@@ -745,6 +752,10 @@ void MainWindow::createToolsMenu()
     toolsMenu->addSeparator();
 
     toolsMenu->addAction(tr("Lua Console..."), this, [this] { windowManager->showLuaConsoleWindow(); });
+
+    toolsMenu->addSeparator();
+
+    toolsMenu->addAction(tr("MCP Server..."), this, [this] { windowManager->showMcpWindow(); });
 
     // toolsMenu->addSeparator();
 
@@ -1283,6 +1294,112 @@ void MainWindow::slotStop()
         slotUpdateSettingsWindow(Context::QUITTING);
         game_thread.detach();
     }
+}
+
+QString MainWindow::launchForAgent(const AgentLaunch& launch)
+{
+    if (context->status != Context::INACTIVE)
+        return "A game is already running";
+
+    const bool newGame = !launch.gamepath.isEmpty() && (launch.gamepath != gamePath->currentText());
+    const bool newMovie = newGame || !launch.moviepath.isEmpty() || (launch.recording != -1) || !launch.settings.empty();
+    if (newMovie && gameLoop->movie.inputs->modifiedWhileInactive && !launch.discard_unsaved)
+        return "The inputs of the open movie were edited and not saved. Save the movie, or pass discard_unsaved";
+
+    if (newGame) {
+        if (access(launch.gamepath.toStdString().c_str(), F_OK) != 0)
+            return QString("Game path %1 was not found").arg(launch.gamepath);
+        gamePath->setEditText(launch.gamepath);
+    }
+
+    if (!launch.settings.empty()) {
+        QString error;
+        for (const auto& [key, value] : launch.settings) {
+            try {
+                if (!context->config.applyCliSetting(key, value))
+                    error = QString("Unknown setting key: %1").arg(key.c_str());
+            }
+            catch (const std::invalid_argument& e) {
+                error = e.what();
+            }
+            if (!error.isEmpty())
+                break;
+        }
+        updateUIFromConfig();
+        reloadConfiguredWindows();
+        if (!error.isEmpty())
+            return error;
+    }
+
+    if (context->config.allow_downloads == -1)
+        return "libTAS has not been told yet if it can download old libraries for games: pass the setting allow_downloads, 0 or 1";
+
+    if (launch.set_args)
+        cmdOptions->setEditText(launch.args);
+
+    if (!launch.moviepath.isEmpty()) {
+        context->config.moviefile = launch.moviepath.toStdString();
+        moviePath->setText(launch.moviepath);
+    }
+
+    if (!launch.moviepath.isEmpty() || (launch.recording != -1)) {
+        int recording = launch.recording;
+        const bool exists = std::filesystem::exists(context->config.moviefile);
+        if (recording == -1)
+            recording = exists ? SharedConfig::RECORDING_READ : SharedConfig::RECORDING_WRITE;
+
+        if ((recording == SharedConfig::RECORDING_WRITE) && exists && !launch.overwrite)
+            return QString("The movie file %1 exists, and recording starts it again from scratch. Pass overwrite, or play it").arg(context->config.moviefile.c_str());
+        if ((recording == SharedConfig::RECORDING_READ) && !exists)
+            return QString("The movie file %1 was not found").arg(context->config.moviefile.c_str());
+
+        context->config.sc.recording = recording;
+        movieBox->setChecked(recording != SharedConfig::NO_RECORDING);
+        updateMovieParams();
+
+        /* An existing movie always switches to playback above */
+        if (recording == SharedConfig::RECORDING_WRITE) {
+            context->config.sc.recording = recording;
+            movieRecording->setChecked(true);
+            slotMovieRecording();
+        }
+    }
+    else if ((context->config.sc.recording == SharedConfig::RECORDING_WRITE) &&
+             std::filesystem::exists(context->config.moviefile) && !launch.overwrite) {
+        return QString("The movie file %1 exists, and recording starts it again from scratch. Pass overwrite, or play it").arg(context->config.moviefile.c_str());
+    }
+
+    context->config.sc.running = !launch.paused;
+    updateSharedConfigChanged();
+
+    QString error;
+    ErrorChecking::error_sink = &error;
+    slotLaunch(false);
+    ErrorChecking::error_sink = nullptr;
+
+    if (error.isEmpty() && (context->status == Context::INACTIVE))
+        error = "The game could not be launched";
+    return error;
+}
+
+void MainWindow::stopForAgent()
+{
+    slotStop();
+}
+
+void MainWindow::addLuaScript(const QString& path)
+{
+    windowManager->addLuaScript(path);
+}
+
+void MainWindow::removeLuaScript(int row)
+{
+    windowManager->removeLuaScript(row);
+}
+
+void MainWindow::updateTitle()
+{
+    setWindowTitle(mcpServer->isStarted() ? baseTitle + " - MCP server started" : baseTitle);
 }
 
 void MainWindow::slotBrowseGamePath()

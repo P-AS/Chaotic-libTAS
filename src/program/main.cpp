@@ -25,6 +25,8 @@
 #include "lua/Callbacks.h"
 #include "KeyMapping.h"
 #include "ramsearch/MemScanner.h"
+#include "mcp/McpBridge.h"
+#include "mcp/McpServer.h"
 #ifdef __unix__
 #include "KeyMappingXcb.h"
 #elif defined(__APPLE__) && defined(__MACH__)
@@ -104,11 +106,20 @@ static void print_usage(void)
     std::cout << "  -i, --input-editor      Open Input Editor window at startup" << std::endl;
     std::cout << "  -L, --lua-console       Open Lua Console window at startup" << std::endl;
     std::cout << "  -s, --set KEY=VALUE     Override any config setting (KEY matches ini key names)" << std::endl;
+    std::cout << "      --mcp-server        Start the MCP server, to let an AI agent use libTAS" << std::endl;
+    std::cout << "      --mcp-allow-changes Allow the agent to make changes, for this run only" << std::endl;
+    std::cout << "      --mcp-bridge        Connect an AI agent to a running libTAS. Must be the only option," << std::endl;
+    std::cout << "                          the agent runs it (see Tools > MCP Server...)" << std::endl;
     std::cout << "  -h, --help              Show this message" << std::endl;
 }
 
 int main(int argc, char **argv)
 {
+    /* The program started by an AI agent. Its standard output only has the
+     * messages of the protocol, so nothing must be printed before */
+    if (argc > 1 && std::string(argv[1]) == "--mcp-bridge")
+        return McpBridge::run();
+
 #ifdef LIBTAS_INTERIM_COMMIT
     std::cout << "Interim commit " << LIBTAS_INTERIM_COMMIT;
 #ifdef LIBTAS_INTERIM_DATE
@@ -152,11 +163,16 @@ int main(int argc, char **argv)
         {"input-editor", no_argument, nullptr, 'i'},
         {"lua-console", no_argument, nullptr, 'L'},
         {"set", required_argument, nullptr, 's'},
+        {"mcp-server", no_argument, nullptr, 1000},
+        {"mcp-allow-changes", no_argument, nullptr, 1001},
+        {"mcp-bridge", no_argument, nullptr, 1002},
         {nullptr, 0, nullptr, 0}
     };
     int option_index = 0;
     bool openInputEditor = false;
     bool openLuaConsole = false;
+    bool startMcpServer = false;
+    bool mcpAllowChanges = false;
 
     // std::string libname;
     while ((c = getopt_long (argc, argv, "+r:w:d:l:nthiLs:", long_options, &option_index)) != -1) {
@@ -223,6 +239,15 @@ int main(int argc, char **argv)
                 pending_cli_settings.emplace_back(arg.substr(0, eq), arg.substr(eq + 1));
                 break;
             }
+            case 1000:
+                startMcpServer = true;
+                break;
+            case 1001:
+                mcpAllowChanges = true;
+                break;
+            case 1002:
+                std::cerr << "--mcp-bridge must be the first option" << std::endl;
+                return 1;
             default:
                 return 1;
         }
@@ -448,7 +473,17 @@ int main(int argc, char **argv)
         mainWin.showLuaConsoleWindow();
     }
 
+    if (mcpAllowChanges)
+        mainWin.mcpServer->setChangesAllowed(true);
+    if (startMcpServer) {
+        QString error;
+        if (!mainWin.mcpServer->start(error))
+            std::cerr << "Could not start the MCP server: " << error.toStdString() << std::endl;
+    }
+
     app.exec();
+
+    mainWin.mcpServer->stop();
 
     context.config.save(context.gamepath);
 

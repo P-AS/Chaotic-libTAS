@@ -138,6 +138,9 @@ struct Context {
     
     /* Indicate if the current frame is a draw frame */
     bool draw_frame;
+
+    /* Indicate if the drawing of the current frame was skipped by fast-forward */
+    bool skipped_draw_frame = false;
     
     /* PID of the appimage process that mounts the appimage structure */
     pid_t appimage_pid = 0;

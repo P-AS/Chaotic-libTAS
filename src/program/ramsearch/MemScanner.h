@@ -35,6 +35,10 @@ class MemScanner : public QObject {
     Q_OBJECT
     
     public:
+        /* Each scanner that can run beside another one needs its own
+         * subdirectory for its files */
+        explicit MemScanner(const std::string& subdirectory = "") : subdir(subdirectory) {}
+
         /* Initialize the memory scanner with the memory scan path */
         static void init(std::filesystem::path path);
 
@@ -72,9 +76,9 @@ class MemScanner : public QObject {
         const int THREAD_COUNT = 4;
         const uint64_t DISPLAY_THRESHOLD = 10000; // don't display results when above threshold
         
-        static std::filesystem::path memscan_path; // directory containing all scan files
-        static std::filesystem::path addresses_path; // output file containing all scan addresses
-        static std::filesystem::path values_path; // output file containing all scan values
+        std::filesystem::path memscan_path; // directory containing all scan files
+        std::filesystem::path addresses_path; // output file containing all scan addresses
+        std::filesystem::path values_path; // output file containing all scan values
         
         int value_type;
         int value_type_size;
@@ -86,6 +90,9 @@ class MemScanner : public QObject {
         std::atomic_bool is_stopped = false;
         
     private:
+        static std::filesystem::path base_path; // directory of the memory scans
+        std::string subdir;
+
         bool last_scan_was_region = true;
         uint64_t total_size = 0; // total size of the last scan (in bytes)
 

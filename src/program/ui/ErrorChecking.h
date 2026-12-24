@@ -29,6 +29,10 @@ struct Context;
 
 namespace ErrorChecking {
 
+    /* When set, errors are stored there instead of being shown to the user, and
+     * no confirmation is asked. Used when an agent launches the game */
+    extern QString* error_sink;
+
     /* Perform all the checks above */
     bool allChecks(Context* context);
 

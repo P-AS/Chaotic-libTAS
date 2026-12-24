@@ -22,7 +22,9 @@
 
 #include <QtCore/QObject>
 #include <cstdint>
+#include <memory>
 
+#include "GameTasks.h"
 #include "movie/MovieFile.h"
 #include "../shared/GameInfo.h"
 
@@ -36,6 +38,7 @@ class GameLoop : public QObject {
     Q_OBJECT
 public:
     GameLoop(Context *c);
+    ~GameLoop();
     void start();
 
     void killForkProcess();
@@ -44,6 +47,13 @@ public:
 
     /* Handle hotkeys */
     GameEvents* gameEvents;
+
+    /* Work of other threads to run on this thread, at a frame boundary */
+    GameTasks tasks;
+
+    /* Inputs that replace the live inputs (keyboard, mouse, controllers) if
+     * set. Only accessed from this thread, by the tasks */
+    std::unique_ptr<AllInputs> forced_inputs;
 
 private:
     Context* context;

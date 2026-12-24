@@ -10,6 +10,7 @@ get help from the [Discord server](https://discord.gg/3MBVAzU).
 * [List of libTAS options](../guides/options)
 * [Running libTAS using WSL 2](../guides/wsl)
 * [Lua usage and functions](../guides/lua)
+* [MCP server, for AI agents](../guides/mcp)
 * [Moviefile format](../guides/format)
 * [Unity support](../guides/unity)
 * [Tech details](../guides/how)

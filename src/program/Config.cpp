@@ -413,6 +413,14 @@ void Config::save(const std::filesystem::path& gamepath) {
     restoreCliValues(settings, cli_overridden_keys, game_cli_values);
 }
 
+void Config::saveMcpSettings() {
+    std::filesystem::path generalPath = configdir / "libTAS.ini";
+    QSettings general_settings(QString(generalPath.c_str()), QSettings::IniFormat);
+    general_settings.setFallbacksEnabled(false);
+
+    general_settings.setValue("mcp_allow_changes", mcp_allow_changes);
+}
+
 void Config::saveDefaultFfmpeg(const std::filesystem::path& gamepath) {
     /* Save only if game file exists */
     if (!std::filesystem::exists(gamepath))
@@ -451,6 +459,7 @@ void Config::load(const std::filesystem::path& gamepath) {
 #endif
     strace_events = general_settings.value("strace_events").toString().toStdString();
     allow_downloads = general_settings.value("allow_downloads", allow_downloads).toInt();
+    mcp_allow_changes = general_settings.value("mcp_allow_changes", mcp_allow_changes).toBool();
 
     ffmpegoptions = general_settings.value("ffmpegoptions", ffmpegoptions.c_str()).toString().toStdString();
 

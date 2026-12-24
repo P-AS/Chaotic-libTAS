@@ -97,6 +97,8 @@ GameLoop::GameLoop(Context* c) : movie(MovieFile(c)), context(c)
     });
 }
 
+GameLoop::~GameLoop() = default;
+
 void GameLoop::start()
 {
     init();
@@ -139,7 +141,9 @@ void GameLoop::start()
 
             int eventFlag = gameEvents->handleEvent();
 
-            if (eventFlag & GameEvents::RETURN_FLAG_UPDATE)
+            bool ranTasks = tasks.run();
+
+            if ((eventFlag & GameEvents::RETURN_FLAG_UPDATE) || ranTasks)
                 emit uiChanged();
 
             updatePointerCapture();
@@ -152,6 +156,9 @@ void GameLoop::start()
                 sleepSendPreview();
             }
         } while (!endInnerLoop);
+        else {
+            tasks.run();
+        }
 
         AllInputs ai;
         processInputs(ai);
@@ -491,6 +498,7 @@ void GameLoop::initProcessMessages()
     /* End message */
     sendMessage(MSGN_END_INIT);
     
+    tasks.open();
     context->status = Context::ACTIVE;
     emit statusChanged(context->status);
 }
@@ -635,6 +643,8 @@ bool GameLoop::startFrameMessages()
         message = receiveMessage();
     }
 
+    context->skipped_draw_frame = skip_draw_frame;
+
     Lua::Callbacks::call(Lua::NamedLuaFunction::CallbackFrame);
 
     /* Store in movie and indicate the input editor if the current frame
@@ -680,9 +690,8 @@ void GameLoop::updatePointerCapture()
 
 void GameLoop::sleepSendPreview()
 {
-    /* Sleep a bit to not surcharge the processor */
-    struct timespec tim = {0, 33L*1000L*1000L};
-    nanosleep(&tim, NULL);
+    /* Sleep a bit to not surcharge the processor, unless there is a new task */
+    tasks.waitForNew(std::chrono::milliseconds(33));
 
     /* Send marker text if it has changed */
     static std::string old_marker_text;
@@ -766,17 +775,20 @@ void GameLoop::processInputs(AllInputs &ai)
         case SharedConfig::NO_RECORDING:
         case SharedConfig::RECORDING_WRITE:
 
-            buildInputs(ai, context->config.mouse_warp);
+            if (forced_inputs)
+                ai = *forced_inputs;
+            else
+                buildInputs(ai, context->config.mouse_warp);
             
             /* Scale mouse inputs in case the game window is detached */
-            if (context->config.sc.mouse_support && ai.pointer) {
+            if (!forced_inputs && context->config.sc.mouse_support && ai.pointer) {
                 sendMessage(MSGN_SCALE_POINTER_INPUTS);
                 sendData(ai.pointer.get(), sizeof(MouseInputs));
                 receiveData(ai.pointer.get(), sizeof(MouseInputs));
             }
             
             /* Fill controller inputs from the controller input window. */
-            for (int j = 0; j < AllInputs::MAXJOYS; j++) {
+            for (int j = 0; !forced_inputs && (j < AllInputs::MAXJOYS); j++) {
                 if (ai.controllers[j]) {
                     emit fillControllerInputs(*ai.controllers[j], j);            
                 }
@@ -986,6 +998,10 @@ void GameLoop::endFrameMessages(AllInputs &ai)
 
 void GameLoop::loopExit()
 {
+    /* Nothing runs the pending tasks anymore */
+    tasks.close();
+    forced_inputs.reset();
+
     /* Unvalidate the game pid */
     context->game_pid = 0;
 

@@ -41,6 +41,7 @@ class TimeTraceWindow;
 class LuaConsoleWindow;
 class MovieSettingsWindow;
 class HexViewWindow;
+class McpWindow;
 
 class WindowManager {
 public:
@@ -67,6 +68,10 @@ public:
     void showTimeTraceWindow();
     void showInputWindow();
     void showControllerTabWindow();
+    void showMcpWindow();
+
+    void addLuaScript(const QString &path);
+    void removeLuaScript(int row);
 
     bool isInputEditorVisible() const;
     void startHexViewIfOpen();
@@ -100,6 +105,7 @@ private:
     TimeTraceWindow *timeTraceWindow();
     LuaConsoleWindow *luaConsoleWindow();
     MovieSettingsWindow *movieSettingsWindow();
+    McpWindow *mcpWindow();
 
     MainWindow *owner;
     Context *context;
@@ -119,6 +125,7 @@ private:
     LuaConsoleWindow *luaConsoleWindow_ = nullptr;
     MovieSettingsWindow *movieSettingsWindow_ = nullptr;
     HexViewWindow *hexViewWindow_ = nullptr;
+    McpWindow *mcpWindow_ = nullptr;
 };
 
 #endif

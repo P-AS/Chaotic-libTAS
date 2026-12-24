@@ -27,6 +27,8 @@
 #include <sys/stat.h>
 #include <iostream>
 
+QString* ErrorChecking::error_sink = nullptr;
+
 bool ErrorChecking::allChecks(Context* context)
 {
     if (!checkGameExists(context->gamepath, context->interactive))
@@ -90,7 +92,7 @@ bool ErrorChecking::checkMovieWriteable(std::filesystem::path moviepath, bool in
     }
 
     /* Prompt a confirmation message if overwriting a movie file */
-    if (interactive && std::filesystem::exists(moviepath)) {
+    if (interactive && !error_sink && std::filesystem::exists(moviepath)) {
         QMessageBox::StandardButton btn = QMessageBox::question(nullptr, "Movie overwrite", QString("The movie file %1 does exist. Do you want to overwrite it?").arg(moviepath.c_str()), QMessageBox::Ok | QMessageBox::Cancel);
         if (btn != QMessageBox::Ok)
             return false;
@@ -208,7 +210,10 @@ bool ErrorChecking::checkArchType(Context* context)
 
 void ErrorChecking::critical(QString str, bool interactive)
 {
-    if (interactive) {
+    if (error_sink) {
+        *error_sink = str;
+    }
+    else if (interactive) {
         QMessageBox::critical(nullptr, "Error", str);
     }
     else {

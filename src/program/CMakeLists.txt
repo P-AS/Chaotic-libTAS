@@ -37,6 +37,7 @@ endif()
 set(LIBTAS_PROGRAM_QT_HEADERS
     GameEvents.h
     GameLoop.h
+    mcp/McpServer.h
     movie/MovieFileChangeLog.h
     movie/MovieFileInputs.h
     lua/Print.h
@@ -66,6 +67,7 @@ set(LIBTAS_PROGRAM_QT_HEADERS
     ui/LuaConsoleWindow.h
     ui/LuaConsoleModel.h
     ui/MainWindow.h
+    ui/McpWindow.h
     ui/MarkerModel.h
     ui/MarkerView.h
     ui/MovieSettingsWindow.h
@@ -140,6 +142,10 @@ set(LIBTAS_PROGRAM_SOURCES
     lua/Movie.cpp
     lua/Print.cpp
     lua/Runtime.cpp
+    mcp/McpBridge.cpp
+    mcp/McpProtocol.cpp
+    mcp/McpServer.cpp
+    mcp/McpTools.cpp
     movie/InputSerialization.cpp
     movie/MovieActionEditFrames.cpp
     movie/MovieActionInsertFrames.cpp
@@ -177,6 +183,7 @@ set(LIBTAS_PROGRAM_SOURCES
     ui/LuaConsoleModel.cpp
     ui/MainWindow.cpp
     ui/WindowManager.cpp
+    ui/McpWindow.cpp
     ui/MarkerModel.cpp
     ui/MarkerView.cpp
     ui/MovieSettingsWindow.cpp

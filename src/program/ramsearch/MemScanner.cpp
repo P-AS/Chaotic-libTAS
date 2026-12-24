@@ -26,21 +26,27 @@
 #include <sstream>
 #include <fstream>
 #include <iostream>
+#include <mutex>
 #include <thread>
 
-std::filesystem::path MemScanner::memscan_path;
-std::filesystem::path MemScanner::addresses_path;
-std::filesystem::path MemScanner::values_path;
+std::filesystem::path MemScanner::base_path;
+
+/* The compared values are shared by all scanners, so only one can scan */
+static std::mutex scan_mutex;
 
 void MemScanner::init(std::filesystem::path path)
 {
-    memscan_path = path;
-    values_path = memscan_path / "memory.bin";
-    addresses_path = memscan_path / "addresses.bin";
+    base_path = path;
 }
 
 int MemScanner::first_scan(int mem_flags, int type, int align, CompareType ct, CompareOperator co, MemValueType cv, MemValueType dv, uintptr_t begin_address, uintptr_t end_address)
 {
+    memscan_path = base_path / subdir;
+    values_path = memscan_path / "memory.bin";
+    addresses_path = memscan_path / "addresses.bin";
+    std::error_code ec;
+    std::filesystem::create_directories(memscan_path, ec);
+
     value_type = type;
     alignment = align;
     if (type == RamArray) {
@@ -95,6 +101,8 @@ int MemScanner::first_scan(int mem_flags, int type, int align, CompareType ct, C
 
 int MemScanner::scan(bool first, CompareType ct, CompareOperator co, MemValueType cv, MemValueType dv)
 {
+    std::scoped_lock lock(scan_mutex);
+
     is_stopped = false;
 
     compare_type = ct;

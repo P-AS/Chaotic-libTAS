@@ -37,12 +37,13 @@ public:
 
     void timerEvent(QTimerEvent *event);
 
+    LuaConsoleModel* luaModel;
+
 private:
     Context *context;
     QPlainTextEdit *consoleText;
     
     QTableView* luaView;
-    LuaConsoleModel* luaModel;
     
 private slots:
     void slotAppend(QString qstr);

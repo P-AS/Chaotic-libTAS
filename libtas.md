@@ -898,12 +898,18 @@ Not done:
 - A build with `-DLIBTAS_I386_LIB_ONLY=ON` in its own directory puts
   `libtas32.so` in its own `lib/`: copy it to `build/lib`, next to
   `libtas.so`, or pass `--libtas32-so-path`.
+
 - `link_function()` stored the result of each lookup directly in the function
   pointer. `dlvsym()` with the x86_64 version `GLIBC_2.3.2` fails on aarch64, so
   it stored null first, and could reset a pointer that another thread had just
   linked and was about to call. Seen once, as a jump to 0 in
   `pthread_cond_wait()` when llvmpipe started its threads after a restart of the
   game. Now only a valid pointer is stored.
+- The MCP server (`docs/guides/mcp.md`) can drive a test without Lua or simulated
+  keys: start `libTAS --mcp-server --mcp-allow-changes -s allow_downloads=0` on
+  the test display, and write JSON-RPC lines to `libTAS --mcp-bridge` from a
+  script. `advance` with `read` gives memory values at each frame. Set
+  `LIBTAS_MCP_NAME` for both, to not reach the libTAS of the user.
 
 ## Open problems
 

@@ -62,6 +62,7 @@ class LuaConsoleWindow;
 class MovieSettingsWindow;
 class HexViewWindow;
 class WindowManager;
+class McpServer;
 
 class MainWindow : public QMainWindow
 {
@@ -78,6 +79,28 @@ public:
 
     void showInputEditorWindow();
     void showLuaConsoleWindow();
+
+    /* Launch or stop the game for the MCP server. They
+     * don't show any dialog, and return an error message or an empty string */
+    struct AgentLaunch {
+        QString gamepath; // empty to keep the current one
+        QString args;
+        bool set_args = false;
+        QString moviepath; // empty to keep the current one
+        int recording = -1; // value of SharedConfig::RecStatus, or -1 to keep it
+        bool overwrite = false;
+        bool discard_unsaved = false;
+        bool paused = true;
+        std::vector<std::pair<std::string, std::string>> settings; // as given to --set
+    };
+    QString launchForAgent(const AgentLaunch& launch);
+    void stopForAgent();
+
+    /* Lua script files, listed in the Lua console */
+    void addLuaScript(const QString& path);
+    void removeLuaScript(int row);
+
+    McpServer *mcpServer;
 
     std::thread game_thread;
     GameLoop *gameLoop;
@@ -162,6 +185,10 @@ public:
 
 private:
     WindowManager *windowManager;
+
+    /* Window title, without the state of the MCP server */
+    QString baseTitle;
+    void updateTitle();
 
     /* Update the status bar */
     void updateStatusBar();

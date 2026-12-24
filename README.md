@@ -120,6 +120,10 @@ Here are the default controls when the game has started:
 
 Note: the game starts up **paused**.
 
+## Use with an AI agent
+
+libTAS has an MCP server, in `Tools > MCP Server...`, that lets an AI agent look at the game and the movie, and change them if you allow it. See [the guide](docs/guides/mcp.md).
+
 ## Run Windows games through Wine/Proton
 
 > [!IMPORTANT]

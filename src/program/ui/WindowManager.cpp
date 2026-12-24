@@ -39,6 +39,7 @@
 #include "TimeTraceModel.h"
 #include "LuaConsoleWindow.h"
 #include "MovieSettingsWindow.h"
+#include "McpWindow.h"
 #include "settings/SettingsWindow.h"
 
 #include "GameEvents.h"
@@ -210,6 +211,15 @@ MovieSettingsWindow *WindowManager::movieSettingsWindow()
     return movieSettingsWindow_;
 }
 
+McpWindow *WindowManager::mcpWindow()
+{
+    if (!mcpWindow_) {
+        mcpWindow_ = new McpWindow(context, owner->mcpServer, owner);
+    }
+
+    return mcpWindow_;
+}
+
 void WindowManager::showWindow(QWidget *window)
 {
     window->show();
@@ -320,6 +330,22 @@ void WindowManager::showInputWindow()
 void WindowManager::showControllerTabWindow()
 {
     showWindow(controllerTabWindow());
+}
+
+void WindowManager::showMcpWindow()
+{
+    showWindow(mcpWindow());
+}
+
+/* The model of the Lua console must be told about the changes of the list */
+void WindowManager::addLuaScript(const QString &path)
+{
+    luaConsoleWindow()->luaModel->addFile(path);
+}
+
+void WindowManager::removeLuaScript(int row)
+{
+    luaConsoleWindow()->luaModel->removeFile(row);
 }
 
 bool WindowManager::isInputEditorVisible() const

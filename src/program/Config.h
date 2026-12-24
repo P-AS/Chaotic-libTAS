@@ -192,6 +192,9 @@ public:
     /* Save current ffmpeg options as default */
     void saveDefaultFfmpeg(const std::filesystem::path& gamepath);
 
+    /* Save the setting of the MCP server, which is not specific to a game */
+    void saveMcpSettings();
+
     enum Debugger {
         DEBUGGER_GDB = 0,
         DEBUGGER_LLDB = 1,
@@ -207,6 +210,9 @@ public:
     /* Allow the program to download libraries that will help running some games.
      * (-1 for unset) */
     int allow_downloads = -1;
+
+    /* Allow the agent connected to the MCP server to make changes */
+    bool mcp_allow_changes = false;
 
 private:
     QString iniPath(const std::filesystem::path& gamepath) const;
