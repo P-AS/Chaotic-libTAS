@@ -150,6 +150,8 @@
   brings sample conversion, stream callbacks and SDL3_mixer support
 * The build directory has the program in bin/ and libtas.so, libtas32.so and
   the Windows dlls in lib/, and libTAS finds the library there
+* Agent instructions: commits and pull requests must not credit AI models or
+  tools
 
 ### Fixed
 

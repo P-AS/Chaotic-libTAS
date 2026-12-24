@@ -59,3 +59,9 @@ choices, debugging techniques, and what is still open.
   hash when there is one.
 - Keep the "Open problems" section current: add what you could not solve and
   remove what you fixed.
+
+## Commits and pull requests
+
+Never credit an AI model or tool in a commit or pull request: no
+`Co-Authored-By:` (or similar) trailer for it, and no "Generated with"
+line.
