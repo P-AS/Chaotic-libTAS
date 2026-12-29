@@ -23,7 +23,9 @@ as the change itself. Do not wait to be asked.
   * Reference GitHub issues/PRs in parentheses when relevant, e.g. `(#741)`
     or `(fix #745)`.
 * Describe the user-visible effect, not implementation details.
-* Do not edit entries of already released versions.
+* Never rewrite existing entries, including the ones under `## [Unreleased]`.
+  When a later change alters, renames or reverts something, add a new entry
+  that says so, and leave the old one as it is.
 
 ## Command-line options
 
