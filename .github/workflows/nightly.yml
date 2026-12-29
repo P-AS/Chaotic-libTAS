@@ -1,0 +1,146 @@
+name: Nightly
+
+# Publish a nightly release every day when there are new commits. A nightly is
+# never replaced or deleted, so that a movie can always be played with the build
+# that made it. It has all the files of the Build workflow, or is not published.
+#
+# Stable versions (src/shared/version.h) are independent: a nightly has both the
+# version it is based on and its date, such as 1.4.8-nightly-2026-12-29.
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the release (otherwise, only build its files)
+        type: boolean
+        default: true
+
+concurrency: nightly
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  select:
+    name: Select the commit
+    runs-on: ubuntu-26.04
+    outputs:
+      commit: ${{ steps.select.outputs.commit }}
+      date: ${{ steps.select.outputs.date }}
+      previous: ${{ steps.select.outputs.previous }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # The newest commit whose Build workflow passed. A commit that is still
+      # being built waits for the next nightly.
+      - name: Select the commit
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          date=$(date -u +%Y-%m-%d)
+          previous=$(git tag --list 'nightly-*' --sort=-refname | head -n 1)
+
+          passed=$(gh run list --workflow build.yml --branch "$GITHUB_REF_NAME" --status success --limit 200 --json headSha --jq '.[].headSha')
+          commit=
+          for c in $(git rev-list --first-parent --max-count=200 HEAD); do
+            if echo "$passed" | grep -qx "$c"; then
+              commit=$c
+              break
+            fi
+            # GitHub refuses to tag a commit whose workflows are not the current ones
+            git diff --quiet "$c^" "$c" -- .github/workflows || break
+          done
+
+          if [ -z "$commit" ]; then
+            echo "::error::No commit passed the Build workflow since the last change of the workflows"
+            exit 1
+          elif [ "$previous" = "nightly-$date" ]; then
+            echo "::notice::$previous is already published"
+          elif [ -n "$previous" ] && [ "$(git rev-parse "$previous^{commit}")" = "$commit" ]; then
+            echo "::notice::Nothing new since $previous"
+          else
+            echo "::notice::Nightly $date of $commit"
+            echo "commit=$commit" >> "$GITHUB_OUTPUT"
+            echo "date=$date" >> "$GITHUB_OUTPUT"
+            echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Nightly
+    needs: select
+    if: needs.select.outputs.commit
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.select.outputs.commit }}
+      nightly: ${{ needs.select.outputs.date }}
+
+  publish:
+    name: Publish
+    needs: [select, build]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LIBTAS_NIGHTLY: ${{ needs.select.outputs.date }}
+      COMMIT: ${{ needs.select.outputs.commit }}
+      PREVIOUS: ${{ needs.select.outputs.previous }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.select.outputs.commit }}
+
+      - name: Download the files
+        uses: actions/download-artifact@v8
+        with:
+          pattern: Chaotic-libTAS*
+          path: dist
+          merge-multiple: true
+
+      - name: Check the files and write the release notes
+        run: |
+          ls -l dist
+          id=$(.github/nightly/build-id.sh)
+          for file in \
+            Chaotic-libTAS-anylinux-appimage-x86_64-$id.AppImage \
+            Chaotic-libTAS-anylinux-appimage-aarch64-$id.AppImage \
+            Chaotic-libTAS-appimage-x86_64-$id.AppImage \
+            Chaotic-libTAS-appimage-x86_64-ubuntu22.04-$id.AppImage \
+            Chaotic-libTAS-appimage-aarch64-$id.AppImage \
+            Chaotic-libTAS-deb-x86_64-$id.deb \
+            Chaotic-libTAS-deb-x86_64-ubuntu22.04-$id.deb \
+            Chaotic-libTAS-deb-aarch64-$id.deb \
+            Chaotic-libTAS32-deb-x86_64-$id.deb \
+            Chaotic-libTAS32-deb-x86_64-ubuntu22.04-$id.deb
+          do
+            test -s "dist/$file" || { echo "::error::$file is missing"; exit 1; }
+          done
+          .github/nightly/release-notes.py "$GITHUB_REPOSITORY" "$COMMIT" "$id" "$PREVIOUS" > notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+          echo "TITLE=Nightly $LIBTAS_NIGHTLY (${id%%-*}, $(git rev-parse --short HEAD))" >> "$GITHUB_ENV"
+
+      # The release stays a draft until all its files are uploaded. The stable
+      # versions are the ones shown as the latest release, once there is one.
+      - name: Publish the release
+        if: github.event_name == 'schedule' || inputs.publish
+        run: |
+          latest=true
+          if [ -n "$(git tag --list 'v[0-9]*')" ]; then
+            latest=false
+          fi
+          tag=nightly-$LIBTAS_NIGHTLY
+          for delay in 15 30 45 0; do
+            if gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null | grep -qx false; then
+              exit 0
+            fi
+            gh release create "$tag" dist/* --target "$COMMIT" --latest=$latest --title "$TITLE" --notes-file notes.md && exit 0
+            sleep $delay
+          done
+          exit 1

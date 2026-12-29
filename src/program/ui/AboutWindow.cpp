@@ -177,7 +177,10 @@ AboutWindow::AboutWindow(Context* c, QWidget *parent) : QDialog(parent), context
     logoLabel->setPixmap(logo);
     logoLabel->setAlignment(Qt::AlignCenter);
 
-    const QString version = QString("Chaotic libTAS %1.%2.%3").arg(MAJORVERSION).arg(MINORVERSION).arg(PATCHVERSION);
+    QString version = QString("Chaotic libTAS %1.%2.%3").arg(MAJORVERSION).arg(MINORVERSION).arg(PATCHVERSION);
+#ifdef LIBTAS_NIGHTLY
+    version += QString(" nightly %1").arg(LIBTAS_NIGHTLY);
+#endif
     QLabel* versionLabel = new QLabel(version);
     versionLabel->setAlignment(Qt::AlignCenter);
     QFont versionFont = versionLabel->font();

@@ -18,4 +18,7 @@
 /* Git commit date */
 #cmakedefine LIBTAS_INTERIM_DATE "@LIBTAS_INTERIM_DATE@"
 
+/* Date of the nightly release, when this is one */
+#cmakedefine LIBTAS_NIGHTLY "@LIBTAS_NIGHTLY@"
+
 #endif

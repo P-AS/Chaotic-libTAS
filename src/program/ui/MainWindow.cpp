@@ -120,7 +120,13 @@ MainWindow::MainWindow(Context* c) : QMainWindow(), context(c)
 {
     qRegisterMetaType<std::string>("std::string");
 
+#if defined(LIBTAS_NIGHTLY)
+    QString title = QString("Chaotic libTAS v%1.%2.%3 - nightly %4")
+        .arg(MAJORVERSION).arg(MINORVERSION).arg(PATCHVERSION).arg(LIBTAS_NIGHTLY);
 #ifdef LIBTAS_INTERIM_COMMIT
+    title = title + QString(" (%1)").arg(LIBTAS_INTERIM_COMMIT);
+#endif
+#elif defined(LIBTAS_INTERIM_COMMIT)
 #ifdef LIBTAS_INTERIM_BRANCH
     QString title = QString("Chaotic libTAS v%1.%2.%3 - interim %4 %5")
         .arg(MAJORVERSION).arg(MINORVERSION).arg(PATCHVERSION)

@@ -101,6 +101,8 @@
   about the build and the system that can be copied into bug reports
 * About window: show the OpenGL and Vulkan renderers
 * About window: show the X11 server (Xorg or XWayland) and its version
+* Publish nightly releases every day when there are changes, with the version
+  they are based on and their date, also shown in the title and About window
 
 ### Changed
 

@@ -22,6 +22,7 @@
 #include "ui/MainWindow.h"
 #include "ui/InputEditorWindow.h"
 #include "Context.h"
+#include "../shared/version.h"
 #include "lua/Main.h"
 #include "lua/Callbacks.h"
 #include "KeyMapping.h"
@@ -121,6 +122,9 @@ int main(int argc, char **argv)
     if (argc > 1 && std::string(argv[1]) == "--mcp-bridge")
         return McpBridge::run();
 
+#ifdef LIBTAS_NIGHTLY
+    std::cout << "Chaotic libTAS " << MAJORVERSION << "." << MINORVERSION << "." << PATCHVERSION << " nightly " << LIBTAS_NIGHTLY << std::endl;
+#endif
 #ifdef LIBTAS_INTERIM_COMMIT
     std::cout << "Interim commit " << LIBTAS_INTERIM_COMMIT;
 #ifdef LIBTAS_INTERIM_DATE

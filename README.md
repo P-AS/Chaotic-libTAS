@@ -32,7 +32,7 @@ If you don't have a Linux system beforehand, there are several options that you 
 
 ## Install
 
-Chaotic libTAS has no stable release yet: use the [automated builds](https://github.com/P-AS/Chaotic-libTAS/actions/workflows/build.yml) (deb packages and AppImages, x86_64 and aarch64). Stable versions of the original libTAS are in its [Releases](https://github.com/clementgallet/libTAS/releases) page. The current dependencies are:
+Chaotic libTAS has no stable release yet: use the last [nightly release](https://github.com/P-AS/Chaotic-libTAS/releases) (deb packages and AppImages, x86_64 and aarch64). One is published every day when there are changes. It has the version it is based on and its date in its name, such as `1.4.8-nightly-2026-12-29`, and is never deleted, so note which one you make a movie with. There are also [builds of each commit](https://github.com/P-AS/Chaotic-libTAS/actions/workflows/build.yml). Stable versions of the original libTAS are in its [Releases](https://github.com/clementgallet/libTAS/releases) page. The current dependencies are:
 
 * `libc6`, `libgcc1`, `libstdc++6`
 * `libqt6core6`, `libqt6gui6`, `libqt6svg6`, `libqt6widgets6`, `qt6-qpa-plugins`

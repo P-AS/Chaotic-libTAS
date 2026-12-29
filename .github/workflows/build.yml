@@ -5,6 +5,19 @@ on:
     branches: [next, master]
   pull_request:
   workflow_dispatch:
+  # Nightly releases (nightly.yml)
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to build
+        type: string
+      nightly:
+        description: Date of the nightly release (YYYY-MM-DD)
+        type: string
+
+env:
+  # Read by CMake, empty when it is not a nightly release
+  LIBTAS_NIGHTLY: ${{ inputs.nightly }}
 
 jobs:
   build:
@@ -44,6 +57,7 @@ jobs:
         with:
           # The git history is needed to embed the commit hash and date
           fetch-depth: 0
+          ref: ${{ inputs.ref }}
 
       - name: Install build dependencies
         run: |
@@ -82,6 +96,14 @@ jobs:
             exit 1
           fi
 
+      # A nightly is newer than the version it is based on, and older than the
+      # next one
+      - name: Set the version of the nightly packages
+        if: inputs.nightly
+        run: |
+          sed -i "1s/(\([^)]*\))/(\1+nightly$(echo "$LIBTAS_NIGHTLY" | tr -d -))/" debian/changelog
+          head -n 1 debian/changelog | grep nightly
+
       - name: Build deb package
         run: DEB_BUILD_OPTIONS=nostrip dpkg-buildpackage --no-sign -b
 
@@ -116,36 +138,45 @@ jobs:
           rmdir AppDir/usr/lib/Chaotic-libTAS
           ./linuxdeploy-$ARCH.AppImage --appimage-extract-and-run --appdir AppDir/ --plugin qt --output appimage
 
+      - name: Check that the AppImage starts
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: |
+          ./Chaotic-libTAS-${{ matrix.arch }}.AppImage --help > help.txt
+          head -n 3 help.txt
+          grep -q "^Usage: Chaotic-libTAS" help.txt
+          grep -q "nightly $LIBTAS_NIGHTLY" help.txt || [ -z "$LIBTAS_NIGHTLY" ]
+
       - name: Rename artifacts
         run: |
-          sha=$(git rev-parse --short HEAD)
+          id=$(.github/nightly/build-id.sh)
           mkdir dist
-          mv ../chaotic-libtas_*_${{ matrix.deb_arch }}.deb dist/Chaotic-libTAS-deb-${{ matrix.arch }}${{ matrix.suffix }}-${sha}.deb
+          mv ../chaotic-libtas_*_${{ matrix.deb_arch }}.deb dist/Chaotic-libTAS-deb-${{ matrix.arch }}${{ matrix.suffix }}-${id}.deb
           if ls ../chaotic-libtas32_*_${{ matrix.deb_arch }}.deb >/dev/null 2>&1; then
-            mv ../chaotic-libtas32_*_${{ matrix.deb_arch }}.deb dist/Chaotic-libTAS32-deb-${{ matrix.arch }}${{ matrix.suffix }}-${sha}.deb
+            mv ../chaotic-libtas32_*_${{ matrix.deb_arch }}.deb dist/Chaotic-libTAS32-deb-${{ matrix.arch }}${{ matrix.suffix }}-${id}.deb
           fi
-          mv Chaotic-libTAS-${{ matrix.arch }}.AppImage dist/Chaotic-libTAS-appimage-${{ matrix.arch }}${{ matrix.suffix }}-${sha}.AppImage
+          mv Chaotic-libTAS-${{ matrix.arch }}.AppImage dist/Chaotic-libTAS-appimage-${{ matrix.arch }}${{ matrix.suffix }}-${id}.AppImage
           ls -l dist
-          echo "SHA=${sha}" >> "$GITHUB_ENV"
+          echo "BUILD_ID=${id}" >> "$GITHUB_ENV"
 
       # Each file is uploaded on its own, without being zipped
       - name: Upload deb package
         uses: actions/upload-artifact@v7
         with:
-          path: dist/Chaotic-libTAS-deb-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.deb
+          path: dist/Chaotic-libTAS-deb-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.BUILD_ID }}.deb
           archive: false
 
       - name: Upload 32-bit deb package
         if: matrix.arch == 'x86_64'
         uses: actions/upload-artifact@v7
         with:
-          path: dist/Chaotic-libTAS32-deb-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.deb
+          path: dist/Chaotic-libTAS32-deb-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.BUILD_ID }}.deb
           archive: false
 
       - name: Upload AppImage
         uses: actions/upload-artifact@v7
         with:
-          path: dist/Chaotic-libTAS-appimage-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.AppImage
+          path: dist/Chaotic-libTAS-appimage-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.BUILD_ID }}.AppImage
           archive: false
 
   # The library loaded in games uses the glibc of the system, so the one of the
@@ -171,6 +202,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ inputs.ref }}
 
       - name: Build library
         run: .github/anylinux/build-library.sh anylinux-library
@@ -207,6 +239,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ inputs.ref }}
 
       - name: Download library
         uses: actions/download-artifact@v8
@@ -219,13 +252,13 @@ jobs:
 
       - name: Rename artifact
         run: |
-          sha=$(git rev-parse --short HEAD)
-          mv dist/Chaotic-libTAS-anylinux-${{ matrix.arch }}.AppImage dist/Chaotic-libTAS-anylinux-appimage-${{ matrix.arch }}-${sha}.AppImage
+          id=$(.github/nightly/build-id.sh)
+          mv dist/Chaotic-libTAS-anylinux-${{ matrix.arch }}.AppImage dist/Chaotic-libTAS-anylinux-appimage-${{ matrix.arch }}-${id}.AppImage
           ls -l dist
-          echo "SHA=${sha}" >> "$GITHUB_ENV"
+          echo "BUILD_ID=${id}" >> "$GITHUB_ENV"
 
       - name: Upload AppImage
         uses: actions/upload-artifact@v7
         with:
-          path: dist/Chaotic-libTAS-anylinux-appimage-${{ matrix.arch }}-${{ env.SHA }}.AppImage
+          path: dist/Chaotic-libTAS-anylinux-appimage-${{ matrix.arch }}-${{ env.BUILD_ID }}.AppImage
           archive: false
