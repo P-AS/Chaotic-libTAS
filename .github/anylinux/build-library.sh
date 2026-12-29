@@ -56,6 +56,8 @@ set -u
 
 # The git commit is embedded in the library
 git config --global --add safe.directory "$PWD"
+# libTAS warns when the program and the library have different commits
+git log -1 --format=%h
 
 # Don't export the static parts of libstdc++, or games would use them
 cmake -S . -B build-library \

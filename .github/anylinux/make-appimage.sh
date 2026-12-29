@@ -47,6 +47,8 @@ fi
 get-debloated-pkgs --add-common --prefer-nano
 
 git config --global --add safe.directory "$PWD"
+# libTAS warns when the program and the library have different commits
+git log -1 --format=%h
 cmake -S . -B build-anylinux -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -pedantic"
 cmake --build build-anylinux -j"$(nproc)" --target $TARGETS
 

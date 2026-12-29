@@ -168,12 +168,14 @@ jobs:
     container: ghcr.io/pkgforge-dev/archlinux:latest
 
     steps:
+      # Before the checkout, as it installs git, without which the checkout does
+      # not include the history
+      - name: Set up the Anylinux tools
+        uses: pkgforge-dev/anylinux-setup-action@f5b60254d641dcb369ced55a0cd2761e29ec732f # v7
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
-      - name: Set up the Anylinux tools
-        uses: pkgforge-dev/anylinux-setup-action@f5b60254d641dcb369ced55a0cd2761e29ec732f # v7
 
       - name: Download library
         uses: actions/download-artifact@v8
