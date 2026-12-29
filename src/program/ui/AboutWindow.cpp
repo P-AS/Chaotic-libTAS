@@ -48,7 +48,53 @@
 #include <system_error>
 #include <vector>
 
+#ifdef __unix__
+#include <cstdlib>
+#include <cstring>
+#include <xcb/xcb.h>
+#endif
+
 static const int LOGO_HEIGHT = 128;
+
+#ifdef __unix__
+/* Same check as in KeyMappingXcb */
+static bool isXWayland(xcb_connection_t* conn)
+{
+    static const char name[] = "XWAYLAND";
+    xcb_query_extension_reply_t* reply = xcb_query_extension_reply(conn, xcb_query_extension(conn, strlen(name), name), nullptr);
+    const bool present = reply && reply->present;
+    free(reply);
+    return present;
+}
+
+/* Name and version of the X server, such as "Xorg Server 21.1.16" */
+static QString xServerName(xcb_connection_t* conn)
+{
+    const xcb_setup_t* setup = xcb_get_setup(conn);
+    const uint32_t release = setup->release_number;
+    const QString vendor = QString::fromLatin1(xcb_setup_vendor(setup), xcb_setup_vendor_length(setup));
+
+    /* Only the servers of X.Org are known to encode their version this way */
+    if (!vendor.contains("X.Org"))
+        return QString("%1 %2").arg(vendor).arg(release);
+
+    const QString name = isXWayland(conn) ? "XWayland" : "Xorg Server";
+
+    const uint32_t major = release / 10000000;
+    const uint32_t minor = (release / 100000) % 100;
+    const uint32_t patch = (release / 1000) % 100;
+    const uint32_t snap = release % 1000;
+
+    /* Since 21.1, the number starts with an additional 1 */
+    if (major == 1 && minor > 20)
+        return QString("%1 %2.%3.%4").arg(name).arg(minor).arg(patch).arg(snap);
+
+    QString version = QString("%1 %2.%3.%4").arg(name).arg(major).arg(minor).arg(patch);
+    if (snap)
+        version += QString(".%1").arg(snap);
+    return version;
+}
+#endif
 
 /* Name of the OpenGL driver and GPU, or an empty string */
 static QString openGLRenderer()
@@ -215,20 +261,27 @@ QList<QPair<QString, QString>> AboutWindow::buildInfo() const
     info.append({tr("Kernel"), QSysInfo::kernelType() + " " + QSysInfo::kernelVersion()});
     info.append({tr("Display"), QGuiApplication::platformName()});
 
+    QString xServer = tr("Unavailable");
+#ifdef __unix__
+    if (context->conn && !xcb_connection_has_error(context->conn))
+        xServer = xServerName(context->conn);
+#endif
+    info.append({tr("X11 server"), xServer});
+
     /* The Anylinux AppImage has its own OpenGL drivers and no Vulkan, while
      * games use the drivers of the system */
     const bool bundledDrivers = qEnvironmentVariableIsSet("SHARUN_DIR");
 
     QString openGL = openGLRenderer();
     if (openGL.isEmpty())
-        openGL = tr("not available");
+        openGL = tr("Unavailable");
     else if (bundledDrivers)
         openGL += tr(" (driver of the AppImage)");
     info.append({tr("OpenGL renderer"), openGL});
 
     QString vulkan = vulkanRenderers().join('\n');
     if (vulkan.isEmpty())
-        vulkan = bundledDrivers ? tr("unknown, not included in the AppImage") : tr("not available");
+        vulkan = bundledDrivers ? tr("unknown, not included in the AppImage") : tr("Unavailable");
     info.append({tr("Vulkan renderer"), vulkan});
 
     return info;

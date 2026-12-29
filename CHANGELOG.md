@@ -100,6 +100,7 @@
 * Add an About window (Help > About libTAS...), with the version and details
   about the build and the system that can be copied into bug reports
 * About window: show the OpenGL and Vulkan renderers
+* About window: show the X11 server (Xorg or XWayland) and its version
 
 ### Changed
 
