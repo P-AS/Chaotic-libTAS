@@ -163,6 +163,7 @@
   the Windows dlls in lib/, and libTAS finds the library there
 * Agent instructions: commits and pull requests must not credit AI models or
   tools
+* Agent instructions: describe how to write commit titles and descriptions
 
 ### Fixed
 

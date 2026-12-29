@@ -60,8 +60,19 @@ choices, debugging techniques, and what is still open.
 - Keep the "Open problems" section current: add what you could not solve and
   remove what you fixed.
 
-## Commits and pull requests
+## Commits
 
-Never credit an AI model or tool in a commit or pull request: no
-`Co-Authored-By:` (or similar) trailer for it, and no "Generated with"
-line.
+- Never credit an AI model or tool in a commit or pull request: no
+  `Co-Authored-By:` (or similar) trailer for it, and no "Generated with"
+  line.
+- Title: brief, `topic: what changed`, for example `vulkan: wait for each image to be presented`.
+- Description: only when the title does not say enough. Bullet points with `-`, and sub bullet points where
+  they help:
+
+  ```
+  savefiles: log when a file cannot be truncated
+
+  - Failures of ftruncate() and getcwd() are no longer ignored
+    - Without a current directory, a relative path is not a savefile
+  - Tested: build on Ubuntu 22.04, without compiler warnings
+  ```
