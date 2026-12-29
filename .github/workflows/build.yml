@@ -116,3 +116,83 @@ jobs:
         with:
           path: dist/libtas-appimage-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.AppImage
           archive: false
+
+  # The library loaded in games uses the glibc of the system, so the one of the
+  # Anylinux AppImage is built on an old distribution
+  anylinux-library:
+    name: Anylinux library (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-26.04
+          - arch: aarch64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: almalinux:8
+
+    steps:
+      # Without git, the checkout does not include the history
+      - name: Install git
+        run: dnf -y install git
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Build library
+        run: .github/anylinux/build-library.sh anylinux-library
+
+      - name: Upload library
+        uses: actions/upload-artifact@v7
+        with:
+          name: anylinux-library-${{ matrix.arch }}
+          path: anylinux-library
+          retention-days: 1
+
+  # AppImage that bundles all its libraries including glibc, to run on any
+  # distribution, see https://github.com/pkgforge-dev/Anylinux-AppImages
+  anylinux-appimage:
+    name: Anylinux AppImage (${{ matrix.arch }})
+    needs: anylinux-library
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-26.04
+          - arch: aarch64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: ghcr.io/pkgforge-dev/archlinux:latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up the Anylinux tools
+        uses: pkgforge-dev/anylinux-setup-action@f5b60254d641dcb369ced55a0cd2761e29ec732f # v7
+
+      - name: Download library
+        uses: actions/download-artifact@v8
+        with:
+          name: anylinux-library-${{ matrix.arch }}
+          path: anylinux-library
+
+      - name: Build AppImage
+        run: .github/anylinux/make-appimage.sh anylinux-library
+
+      - name: Rename artifact
+        run: |
+          sha=$(git rev-parse --short HEAD)
+          mv dist/libTAS-anylinux-${{ matrix.arch }}.AppImage dist/libtas-anylinux-appimage-${{ matrix.arch }}-${sha}.AppImage
+          ls -l dist
+          echo "SHA=${sha}" >> "$GITHUB_ENV"
+
+      - name: Upload AppImage
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/libtas-anylinux-appimage-${{ matrix.arch }}-${{ env.SHA }}.AppImage
+          archive: false

@@ -22,6 +22,7 @@ include(CMakePushCheckState)
 
 option(LIBTAS_BUILD_I386 "Build libTAS with support for 32-bit executables (also builds libtas32.so)" OFF)
 option(LIBTAS_I386_LIB_ONLY "Only build the 32-bit version of the libTAS library" OFF)
+option(LIBTAS_LIB_ONLY "Only build the libTAS library that is loaded in games, not the program" OFF)
 option(LIBTAS_RELEASE_BUILD "Build a release (do not embed the git commit)" OFF)
 option(LIBTAS_BUILD_DATE "Embed the git commit date in the executable" ON)
 set(LIBTAS_QT_VERSION "" CACHE STRING "Qt major version to use (5 or 6), or empty to prefer Qt6")
@@ -115,7 +116,7 @@ file(MAKE_DIRECTORY ${LIBTAS_OUTPUT_BINDIR} ${LIBTAS_OUTPUT_LIBDIR})
 
 add_subdirectory(src/library)
 
-if(NOT LIBTAS_I386_LIB_ONLY)
+if(NOT LIBTAS_I386_LIB_ONLY AND NOT LIBTAS_LIB_ONLY)
     add_subdirectory(src/program)
     add_subdirectory(src/steamdll)
     add_subdirectory(src/xinputdll)

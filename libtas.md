@@ -756,6 +756,36 @@ Not done:
   - The helper has to live somewhere Windows can execute, and interop can be disabled
     (`[interop] enabled=false` in `wsl.conf`), so it must fail quietly.
 
+## Anylinux AppImage
+
+The CI builds an AppImage with [quick-sharun](https://github.com/pkgforge-dev/Anylinux-AppImages),
+which bundles everything the program needs including glibc
+(`.github/anylinux/`). Choices that are specific to libTAS:
+
+- `libtas.so` and `libtas32.so` are loaded in the game, with the glibc and
+  libstdc++ of the system. Built on Arch, they need glibc 2.43 and no game would
+  start on older systems. So they are built apart in AlmaLinux 8 (glibc 2.28,
+  supported until 2029) with gcc-toolset-14, which links statically what is
+  missing from the old libstdc++. `build-library.sh` fails if they need a newer
+  glibc or libstdc++ than the ones of AlmaLinux 8. The hooks exported are the same
+  as the ones of a build on a recent system (compared with `nm -D`).
+- They are linked with `--exclude-libs,ALL`, otherwise the static parts of
+  libstdc++ are exported and replace the ones of the game.
+- They are copied in the AppImage after quick-sharun, which must not see them:
+  it would patch their paths and bundle their dependencies.
+- quick-sharun replaces `/usr/share` and `/usr/lib` in the program by links to the
+  AppImage, without an option to disable it. For libTAS these are paths of the
+  system, given to games (lavapipe driver), or inside downloaded packages, so
+  `make-appimage.sh` puts the original program back.
+- `anylinux.so`, preloaded in the program, removes the variables that point to
+  the AppImage (including `LD_PRELOAD`) when a program of the system is run.
+  Ours is not affected because it is set in the command given to `sh -c`.
+- Checked on aarch64 in an AlmaLinux 8 root: a game starts with `libtas.so`, the
+  libc and libstdc++ of the system, and a deterministic time.
+
+To run a game in a fresh home with `-n` or `-t`, add `-s allow_downloads=0`,
+otherwise libTAS waits on the question about downloads, even if non-interactive.
+
 ## Testing and debugging
 
 - To test `mouse_outside_source`, run libTAS in absolute mouse mode and log
@@ -947,3 +977,6 @@ Not done:
   to the game time, giving a non-draw frame at startup.
 - An encode is not finished when the game is stopped with Lua `runtime.quit()`.
 - SDL2: leaving fullscreen does not restore the size of the window.
+- The detection of Godot games runs `readelf -WsC`, but the `readelf` of old
+  distributions (AlmaLinux 8) has no `-C` option, so it prints its usage and
+  Godot is not detected.

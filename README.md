@@ -46,7 +46,7 @@ You can download the latest stable version of the software in the [Releases](htt
 
 Installing with the debian package will install all the required packages as well.
 
-There are also [automated builds](https://github.com/P-AS/libTAS/actions/workflows/build.yml) (deb packages and AppImages, x86_64 and aarch64) available for the last interim version. On older distributions, use the x86_64 files with `ubuntu22.04` in their name.
+There are also [automated builds](https://github.com/P-AS/libTAS/actions/workflows/build.yml) (deb packages and AppImages, x86_64 and aarch64) available for the last interim version. On older distributions, use the AppImage with `anylinux` in its name, which bundles all its libraries and only needs glibc 2.28 for the games, or the x86_64 files with `ubuntu22.04` in their name.
 
 ## Building
 
@@ -81,6 +81,7 @@ The following CMake options are available (the former `configure` flags are stil
 
 * `-DLIBTAS_BUILD_I386=ON` (`--with-i386`): also build the 32-bit `libtas32.so` library (see Dual-arch)
 * `-DLIBTAS_I386_LIB_ONLY=ON` (`--enable-i386-lib`): only build the 32-bit library
+* `-DLIBTAS_LIB_ONLY=ON`: only build the libraries loaded in games, not the program (can be combined with `-DLIBTAS_BUILD_I386=ON`)
 * `-DLIBTAS_RELEASE_BUILD=ON` (`--enable-release-build`): do not embed the git commit
 * `-DLIBTAS_BUILD_DATE=OFF` (`--disable-build-date`): do not embed the git commit date
 * `-DLIBTAS_QT_VERSION=5`: build the GUI with Qt5 (at least 5.6) instead of Qt6

@@ -65,6 +65,11 @@
 #include <sched.h>
 #include <unistd.h>
 
+/* Missing from the kernel headers of older distributions, same number on every arch */
+#if defined(__linux__) && !defined(__NR_clone3)
+#define __NR_clone3 435
+#endif
+
 /* Define the clone_args struct if not defined */
 #ifndef CLONE_ARGS_SIZE_VER0
 struct clone_args {

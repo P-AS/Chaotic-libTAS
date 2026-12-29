@@ -93,6 +93,10 @@
   options
 * Add GitHub Actions builds of the x86_64 deb packages and AppImage on Ubuntu
   22.04, for older distributions
+* Add GitHub Actions builds of Anylinux AppImages for x86_64 and aarch64, which
+  bundle all their libraries to run on any distribution, with games that use
+  glibc 2.28 or newer
+* Add the LIBTAS_LIB_ONLY CMake option to only build the library
 
 ### Changed
 
