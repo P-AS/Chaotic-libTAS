@@ -82,7 +82,7 @@ private:
 
     void sleepSendPreview();
 
-    void processInputs(AllInputs &ai);
+    void processInputs(AllInputs &ai, const AllInputs* remoteInputs = nullptr);
 
     /* Get the keyboard and mouse inputs of this frame, if the game has the focus.
      * Otherwise, only get the mouse position, if `mouse_read_unfocused` is set. */

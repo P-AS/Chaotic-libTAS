@@ -44,7 +44,29 @@ void GameEvents::init()
     ar_freq = 2;
 }
 
-bool GameEvents::processEvent(GameEvents::EventType type, const HotKey &hk)
+bool GameEvents::remoteHotkey(HotKeyType type, bool pressed, QString &error)
+{
+    error.clear();
+    HotKey hk{};
+    hk.type = type;
+    const bool advance = processEvent(pressed ? EVENT_TYPE_PRESS : EVENT_TYPE_RELEASE, hk, &error);
+    /* Remote frame advance is a tap, never an auto-repeating key press. */
+    if (type == HOTKEY_FRAMEADVANCE)
+        ar_ticks = -1;
+    return advance;
+}
+
+void GameEvents::remotePause()
+{
+    ar_ticks = -1;
+    context->seek_frame = 0;
+    context->config.sc.running = false;
+    context->config.sc.fastforward = false;
+    context->config.sc_modified = true;
+    emit sharedConfigChanged();
+}
+
+bool GameEvents::processEvent(GameEvents::EventType type, const HotKey &hk, QString *remoteError)
 {
     switch (type) {
 
@@ -138,7 +160,10 @@ bool GameEvents::processEvent(GameEvents::EventType type, const HotKey &hk)
 
             /* Saving is not allowed if currently encoding */
             if (context->config.sc.av_dumping) {
-                emit alertToShow(QString("Saving is not allowed when in the middle of video encoding"));
+                if (remoteError)
+                    *remoteError = QStringLiteral("Saving is not allowed during video encoding");
+                else
+                    emit alertToShow(QString("Saving is not allowed when in the middle of video encoding"));
                 return false;
             }
 
@@ -151,6 +176,9 @@ bool GameEvents::processEvent(GameEvents::EventType type, const HotKey &hk)
             /* Checking that saving succeeded */
             if (message == MSGB_SAVING_SUCCEEDED) {
                 emit savestatePerformed(statei, context->framecount);
+            }
+            else if (remoteError) {
+                *remoteError = QStringLiteral("Savestate save failed");
             }
 
             return false;
@@ -193,7 +221,10 @@ bool GameEvents::processEvent(GameEvents::EventType type, const HotKey &hk)
 
             /* Loading is not allowed if currently encoding */
             if (context->config.sc.av_dumping) {
-                emit alertToShow(QString("Loading is not allowed when in the middle of video encoding"));
+                if (remoteError)
+                    *remoteError = QStringLiteral("Loading is not allowed during video encoding");
+                else
+                    emit alertToShow(QString("Loading is not allowed when in the middle of video encoding"));
                 return false;
             }
 
@@ -211,6 +242,10 @@ bool GameEvents::processEvent(GameEvents::EventType type, const HotKey &hk)
             int error = SaveStateList::load(statei, context, *movie, load_branch, inputEditor);
 
             if (error == SaveState::ENOSTATEMOVIEPREFIX) {
+                if (remoteError) {
+                    *remoteError = QStringLiteral("State belongs to a previous game iteration; GUI confirmation required");
+                    return false;
+                }
                 /* Ask the user if they want to load the movie, and get the answer.
                  * Prompting a alert window must be done by the UI thread, so we are
                  * using std::future/std::promise mechanism.
@@ -244,21 +279,33 @@ bool GameEvents::processEvent(GameEvents::EventType type, const HotKey &hk)
             }
 
             if (error == SaveState::ENOSTATE) {
-                if (!(context->config.sc.osd))
+                if (remoteError)
+                    *remoteError = QStringLiteral("No savestate in this slot");
+                else if (!(context->config.sc.osd))
                     emit alertToShow(QString("There is no savestate to load in this slot"));
                 return false;
             }
 
             if (error == SaveState::ENOMOVIE) {
-                emit alertToShow(QString("Could not load the moviefile associated with the savestate"));
+                if (remoteError)
+                    *remoteError = QStringLiteral("Could not load the movie associated with the savestate");
+                else
+                    emit alertToShow(QString("Could not load the moviefile associated with the savestate"));
                 return false;                
             }
 
             if (error == SaveState::EINPUTMISMATCH) {
-                if (!(context->config.sc.osd)) {
+                if (remoteError)
+                    *remoteError = QStringLiteral("Savestate inputs mismatch");
+                else if (!(context->config.sc.osd)) {
                     emit alertToShow(QString("Trying to load a state in read-only but the inputs mismatch"));
                 }
                 return false;                
+            }
+
+            if (remoteError && error != 0) {
+                *remoteError = QStringLiteral("Savestate load failed");
+                return false;
             }
 
             /* Processing after state loading */
@@ -266,7 +313,10 @@ bool GameEvents::processEvent(GameEvents::EventType type, const HotKey &hk)
 
             /* Handle errors and return values */
             if (message == SaveState::ENOLOAD) {
-                if (!context->config.sc.opengl_soft) {
+                if (remoteError) {
+                    *remoteError = QStringLiteral("Savestate load failed");
+                }
+                else if (!context->config.sc.opengl_soft) {
                     emit alertToShow(QString("Crash after loading the savestate. Savestates are unstable unless you check Video>Force software rendering"));
                 }
 
@@ -275,6 +325,9 @@ bool GameEvents::processEvent(GameEvents::EventType type, const HotKey &hk)
 
             if (message == MSGB_LOADING_SUCCEEDED) {
                 emit savestatePerformed(statei, 0);
+            }
+            else if (remoteError) {
+                *remoteError = QStringLiteral("Savestate load failed");
             }
 
             return false;
@@ -295,7 +348,10 @@ bool GameEvents::processEvent(GameEvents::EventType type, const HotKey &hk)
             case SharedConfig::RECORDING_READ:
                 /* Check if we reached the end of the movie already. */
                 if (context->framecount > context->config.sc.movie_framecount) {
-                    emit alertToShow(QString("Cannot write to a movie after its end"));
+                    if (remoteError)
+                        *remoteError = QStringLiteral("Cannot write to a movie after its end");
+                    else
+                        emit alertToShow(QString("Cannot write to a movie after its end"));
                 }
                 else {
                     context->config.sc.recording = SharedConfig::RECORDING_WRITE;
