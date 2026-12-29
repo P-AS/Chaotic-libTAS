@@ -170,6 +170,11 @@
 * Agent instructions: describe how to write commit titles and descriptions
 * Restore the Dockerfile, updated to Debian 13 and Qt6. It installs this fork
   from its deb packages
+* Rename the project to Chaotic libTAS, which can be installed alongside the
+  original libTAS: the command is now Chaotic-libTAS, the packages are
+  chaotic-libtas and chaotic-libtas32, and the settings are in
+  ~/.config/Chaotic-libTAS. The first run offers to copy the settings and data
+  of libTAS, and to move its Proton prefixes
 
 ### Fixed
 
@@ -398,6 +403,7 @@
   (libswscale5)
 * Fix compiler warnings on Ubuntu 22.04, and log failures to truncate savefiles
   or to send joystick events
+* Fix the replacement xinput dlls missing in the deb packages and AppImages
 
 ## [1.4.8] - 2026-05-14
 ### Added

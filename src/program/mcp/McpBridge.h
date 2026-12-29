@@ -20,7 +20,7 @@
 #ifndef LIBTAS_MCPBRIDGE_H_INCLUDED
 #define LIBTAS_MCPBRIDGE_H_INCLUDED
 
-/* The program that an agent starts (`libTAS --mcp-bridge`). It passes messages
+/* The program that an agent starts (`Chaotic-libTAS --mcp-bridge`). It passes messages
  * between its standard input/output and the socket of the running libTAS.
  *
  * It connects when a tool is called, so that the agent does not have to be

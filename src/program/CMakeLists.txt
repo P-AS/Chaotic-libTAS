@@ -171,6 +171,7 @@ set(LIBTAS_PROGRAM_SOURCES
     ui/ExecutableWindow.cpp
     ui/GameInfoWindow.cpp
     ui/HexDelegate.cpp
+    ui/ImportDialog.cpp
     ui/HexViewWindow.cpp
     ui/InputChangeLogModel.cpp
     ui/InputChangeLogWindow.cpp
@@ -258,7 +259,7 @@ add_executable(libTAS ${LIBTAS_PROGRAM_SOURCES} ${LIBTAS_PROGRAM_QT_HEADERS} ui/
 # not found when Qt is linked with -Bsymbolic-functions (as in Ubuntu)
 include(CheckPIESupported)
 check_pie_supported()
-set_target_properties(libTAS PROPERTIES AUTOMOC ON AUTORCC ON POSITION_INDEPENDENT_CODE ON)
+set_target_properties(libTAS PROPERTIES OUTPUT_NAME Chaotic-libTAS AUTOMOC ON AUTORCC ON POSITION_INDEPENDENT_CODE ON)
 
 target_compile_options(libTAS PRIVATE -fno-stack-protector -Wno-float-equal)
 
@@ -334,7 +335,7 @@ install(CODE "set(_libtas_bindir \"${CMAKE_INSTALL_BINDIR}\")")
 install(CODE [[
     find_program(SETCAP setcap)
     if(SETCAP)
-        set(_libtas_bin "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/${_libtas_bindir}/libTAS")
+        set(_libtas_bin "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/${_libtas_bindir}/Chaotic-libTAS")
         execute_process(COMMAND ${SETCAP} cap_checkpoint_restore+eip ${_libtas_bin} RESULT_VARIABLE _res)
         if(NOT _res EQUAL 0)
             message(WARNING "Could not set cap_checkpoint_restore capability on ${_libtas_bin}")

@@ -43,12 +43,12 @@ display, libTAS built from `next` with `cmake`. Games used for testing:
   pulls many dependencies, some orphaned, which is a security risk). The libraries
   of Ubuntu's i386 packages, from a distrobox, work on the host without installing
   anything: only four files are not already provided by the Arch `lib32-*`
-  packages, and libTAS adds `<datadir>/lib_i386` (`~/.local/share/libTAS/lib_i386`)
+  packages, and libTAS adds `<datadir>/lib_i386` (`~/.local/share/Chaotic-libTAS/lib_i386`)
   to the library path of a 32-bit game. libswresample is loaded with `dlopen()`,
   from `.so.2` to `.so.6`, so there is no need to rebuild:
   `distrobox enter ubuntu -- sh -c 'cd /usr/lib/i386-linux-gnu && cp -L
   libswresample.so.6 libavutil.so.60 libsoxr.so.0 libOpenCL.so.1
-  ~/.local/share/libTAS/lib_i386/'` (with `libswresample6:i386` in the box,
+  ~/.local/share/Chaotic-libTAS/lib_i386/'` (with `libswresample6:i386` in the box,
   Ubuntu 26.04). These were tested with `libtas32.so` built with the headers of
   FFmpeg 9 of Arch and the libraries of FFmpeg 8 of Ubuntu.
 - libTAS has one "main thread": the thread that last reached a frame boundary
@@ -786,6 +786,29 @@ which bundles everything the program needs including glibc
 To run a game in a fresh home with `-n` or `-t`, add `-s allow_downloads=0`,
 otherwise libTAS waits on the question about downloads, even if non-interactive.
 
+## Installing alongside the original libTAS
+
+Everything shared by the two programs has another name here:
+
+- The command, desktop file, icon and deb packages are named `Chaotic-libTAS` or
+  `chaotic-libtas`. The libraries and Windows dlls keep their names, but are in
+  `/usr/lib/Chaotic-libTAS/`. The program must look there first: the
+  `libtas.so` next to it in `/usr/bin` is the one of the original.
+- The settings are in `~/.config/Chaotic-libTAS`, the data in
+  `~/.local/share/Chaotic-libTAS`. libTAS removes old savestates when a game
+  starts, so sharing the data would break the other program.
+  - On the first run, `ImportDialog` offers to copy the settings, without the
+    paths that lead to the data of the original, and the `movie`, `steam`,
+    `lib_i386` and `lib_amd64` data. Proton prefixes can take gigabytes, so they
+    are moved instead, if the user agrees.
+  - `import_asked` in `libTAS.ini` records the answer. Non-interactive runs (`-n`,
+    `-t`) don't ask and import nothing.
+  - A data directory chosen by the user in the original is kept, so both programs
+    then share it: don't use both at the same time for the same game.
+- The sockets and temporary files in `/tmp` have other names, so both can run a
+  game at the same time.
+- The movie format is the same.
+
 ## Testing and debugging
 
 - To test `mouse_outside_source`, run libTAS in absolute mouse mode and log
@@ -854,7 +877,7 @@ otherwise libTAS waits on the question about downloads, even if non-interactive.
   nothing happens, without any window from the game or a line in the output.
 - Test in a scratch copy of the game: the game writes next to itself (logs,
   saves) and `LaMulana.bin.x86` is a normal copy of 116 MB. Use a private
-  `XDG_CONFIG_HOME` with its own `libTAS.ini` (data, savestate and movie
+  `XDG_CONFIG_HOME` with its own `Chaotic-libTAS/libTAS.ini` (data, savestate and movie
   directories in scratch), a rootful Xwayland (`Xwayland :43 -geometry
   1600x1200 -decorate -noreset`) and `env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=xcb
   DISPLAY=:43`. See the same section of `wine.md` for the display tips.
@@ -920,8 +943,9 @@ otherwise libTAS waits on the question about downloads, even if non-interactive.
   manager, a game run natively on the test display stays there after `timeout`
   kills gdb: check for leftovers, they slow the next runs.
 - The build directory has the program in `bin/` and `libtas.so`, `libtas32.so`
-  and the Windows dlls in `lib/`. The program loads the library next to it
-  (installed layout), or else in `../lib`. Before, the program was in
+  and the Windows dlls in `lib/`. The program loads the library in
+  `../lib/Chaotic-libTAS` (installed layout), or else next to it (AppImages), or
+  else in `../lib`. Before, the program was in
   `build/src/program` and the library in `build/src/library`, and a copy of the
   library next to the program did not follow the rebuilds (it hid every fix of
   the library until `--libtas-so-path` was used).
@@ -936,8 +960,8 @@ otherwise libTAS waits on the question about downloads, even if non-interactive.
   `pthread_cond_wait()` when llvmpipe started its threads after a restart of the
   game. Now only a valid pointer is stored.
 - The MCP server (`docs/guides/mcp.md`) can drive a test without Lua or simulated
-  keys: start `libTAS --mcp-server --mcp-allow-changes -s allow_downloads=0` on
-  the test display, and write JSON-RPC lines to `libTAS --mcp-bridge` from a
+  keys: start `Chaotic-libTAS --mcp-server --mcp-allow-changes -s allow_downloads=0` on
+  the test display, and write JSON-RPC lines to `Chaotic-libTAS --mcp-bridge` from a
   script. `advance` with `read` gives memory values at each frame. Set
   `LIBTAS_MCP_NAME` for both, to not reach the libTAS of the user.
 

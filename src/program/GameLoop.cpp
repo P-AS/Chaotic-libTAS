@@ -256,7 +256,7 @@ void GameLoop::init()
     /* Remove the file socket */
     int err = removeSocket();
     if (err != 0)
-        emit alertToShow(QString("Could not remove socket file /tmp/libTAS.socket: %2").arg(strerror(err)));
+        emit alertToShow(QString("Could not remove socket file /tmp/Chaotic-libTAS.socket: %2").arg(strerror(err)));
 
     /* Clear addresses of loaded files */
     BaseAddresses::clear();

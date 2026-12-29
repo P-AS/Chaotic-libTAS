@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=libTAS
+Name=Chaotic libTAS
 Comment=Tool-assisted speedrunning tool for native games
-Exec=libTAS
-Icon=libTAS
+Exec=Chaotic-libTAS
+Icon=Chaotic-libTAS
 Categories=Utility;
 Terminal=true

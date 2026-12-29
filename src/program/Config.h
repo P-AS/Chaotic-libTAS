@@ -189,6 +189,20 @@ public:
     /* Load a game-specific config from the config file */
     void load(const std::filesystem::path& gamepath);
 
+    /* Are there settings of the original libTAS that we didn't ask about yet */
+    bool canImport(const std::filesystem::path& original_configdir) const;
+
+    /* Are there Proton prefixes of the original libTAS that we would not use */
+    bool canMovePrefixes(const std::filesystem::path& original_configdir) const;
+
+    /* Remember that the user made a choice */
+    void setImportAsked() const;
+
+    /* Copy the settings of the original libTAS into our own directory, with its
+     * data (movies, libraries and Steam files), and optionally move the Proton
+     * prefixes. Returns the errors, or an empty string */
+    std::string importSettings(const std::filesystem::path& original_configdir, bool move_prefixes) const;
+
     /* Save current ffmpeg options as default */
     void saveDefaultFfmpeg(const std::filesystem::path& gamepath);
 

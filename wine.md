@@ -1211,7 +1211,7 @@ the game config, not in the movie.
   before a rebuild keeps its old binary, and the game loads `libtas.so` as it
   was when the game was started. Compare the build time with the commit times.
   The launcher injects the `libtas.so` next to its binary, or in `../lib` from
-  it: `build/bin/libTAS` uses `build/lib/libtas.so`, which `cmake --build`
+  it: `build/bin/Chaotic-libTAS` uses `build/lib/libtas.so`, which `cmake --build`
   updates. Before this layout, the build left the program in
   `build/src/program` and the library in `build/src/library`, so a copy of
   the library next to the program went stale after each build.

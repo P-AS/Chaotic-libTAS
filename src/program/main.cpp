@@ -18,6 +18,7 @@
  */
 
 
+#include "ui/ImportDialog.h"
 #include "ui/MainWindow.h"
 #include "ui/InputEditorWindow.h"
 #include "Context.h"
@@ -93,7 +94,7 @@ Context context;
 
 static void print_usage(void)
 {
-    std::cout << "Usage: libTAS [options] game_executable_relative_path [game_cmdline_arguments]" << std::endl;
+    std::cout << "Usage: Chaotic-libTAS [options] game_executable_relative_path [game_cmdline_arguments]" << std::endl;
     std::cout << "Options are:" << std::endl;
     std::cout << "  -d, --dump FILE         Start a audio/video encode into the specified FILE" << std::endl;
     std::cout << "  -r, --read MOVIE        Play game inputs from MOVIE file" << std::endl;
@@ -321,7 +322,7 @@ int main(int argc, char **argv)
             int ret = cap_set_proc(cap);
             if (ret == -1) {
                 std::cerr << "Setting CAP_CHECKPOINT_RESTORE capability to libTAS will allow some optimizations during savestates." << std::endl;
-                std::cerr << "To do that, run the following command: `sudo setcap cap_checkpoint_restore+eip \"$(which libTAS)\"`" << std::endl;
+                std::cerr << "To do that, run the following command: `sudo setcap cap_checkpoint_restore+eip \"$(which Chaotic-libTAS)\"`" << std::endl;
             }
             else {
                 ret = cap_set_ambient(CAP_CHECKPOINT_RESTORE, CAP_SET);
@@ -348,12 +349,19 @@ int main(int argc, char **argv)
 #elif defined(__APPLE__) && defined(__MACH__)
         const char* libname = "libtas.dylib";
 #endif
-        /* Installed, the library is next to the program. In the build
-         * directory, the program is in bin/ and the library in lib/ */
-        context.libtaspath = binpath.parent_path() / libname;
-        std::filesystem::path buildpath = (binpath.parent_path().parent_path() / "lib" / libname).lexically_normal();
-        if (!std::filesystem::exists(context.libtaspath) && std::filesystem::exists(buildpath))
-            context.libtaspath = buildpath;
+        /* Installed, the library is in its own directory. This must be checked
+         * first, because the one next to the program can be the library of the
+         * original libTAS. In AppImages, it is next to the program. In the
+         * build directory, the program is in bin/ and the library in lib/ */
+        const std::filesystem::path bindir = binpath.parent_path();
+        const std::filesystem::path libdir = bindir.parent_path() / "lib";
+        context.libtaspath = bindir / libname;
+        for (const auto& dir : {libdir / "Chaotic-libTAS", bindir, libdir}) {
+            if (std::filesystem::exists(dir / libname)) {
+                context.libtaspath = dir / libname;
+                break;
+            }
+        }
     }
 
     /* libtas32.so path */
@@ -380,8 +388,9 @@ int main(int argc, char **argv)
         context.config.configdir = getenv("HOME");
         context.config.configdir /= ".config";
     }
-    context.config.configdir /= "libTAS";
-    
+    const std::filesystem::path original_configdir = context.config.configdir / "libTAS";
+    context.config.configdir /= "Chaotic-libTAS";
+
     try {
         std::filesystem::create_directories(context.config.configdir);
     }
@@ -390,6 +399,21 @@ int main(int argc, char **argv)
         std::cerr << "what():  " << ex.what() << std::endl;
         return 1;
     }
+
+    /* Qt's Wayland text-input-v3 code forgets to disable the surface when the
+     * window loses focus, then warns about its own stale state each time the
+     * window regains focus with a text field active. It is harmless, and it is
+     * fixed in later Qt code. QT_LOGGING_RULES can still enable the warning. */
+    QLoggingCategory::setFilterRules("qt.qpa.wayland.textinput.warning=false");
+
+    /* This must be before loading the config, which may ask a question */
+    QApplication app(argc, argv);
+
+    QLocale::setDefault(QLocale("C"));
+    std::locale::global(std::locale::classic());
+
+    if (context.interactive)
+        ImportDialog::ask(context.config, original_configdir);
 
     /* Now that we have the config dir, we load the game-specific config */
     context.config.load(context.gamepath);
@@ -451,18 +475,7 @@ int main(int argc, char **argv)
             Lua::Callbacks::getList().addFile(luafile);
     }
 
-    /* Qt's Wayland text-input-v3 code forgets to disable the surface when the
-     * window loses focus, then warns about its own stale state each time the
-     * window regains focus with a text field active. It is harmless, and it is
-     * fixed in later Qt code. QT_LOGGING_RULES can still enable the warning. */
-    QLoggingCategory::setFilterRules("qt.qpa.wayland.textinput.warning=false");
-
     /* Starts the user interface */
-    QApplication app(argc, argv);
-
-    QLocale::setDefault(QLocale("C"));
-    std::locale::global(std::locale::classic());
-
     MainWindow mainWin(&context);
     mainWin.show();
 

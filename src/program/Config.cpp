@@ -30,6 +30,8 @@
 #include <limits>
 #include <map>
 #include <stdexcept>
+#include <system_error>
+#include <vector>
 
 QString Config::iniPath(const std::filesystem::path& gamepath) const {
     std::filesystem::path iniFile = configdir / gamepath.filename();
@@ -435,6 +437,122 @@ void Config::saveDefaultFfmpeg(const std::filesystem::path& gamepath) {
     general_settings.setValue("ffmpegoptions", ffmpegoptions.c_str());
 }
 
+/* Directory where programs store their data */
+static std::filesystem::path dataHome()
+{
+    const char* path = getenv("XDG_DATA_HOME");
+    if (path)
+        return path;
+    return std::filesystem::path(getenv("HOME")) / ".local" / "share";
+}
+
+bool Config::canImport(const std::filesystem::path& original_configdir) const
+{
+    std::error_code ec;
+    if (!std::filesystem::exists(original_configdir / "libTAS.ini", ec))
+        return false;
+
+    QSettings settings(QString((configdir / "libTAS.ini").c_str()), QSettings::IniFormat);
+    settings.setFallbacksEnabled(false);
+    return !settings.value("import_asked", false).toBool();
+}
+
+bool Config::canMovePrefixes(const std::filesystem::path& original_configdir) const
+{
+    /* With another data directory, we use the same one, and its prefixes */
+    const std::filesystem::path original_datadir = dataHome() / "libTAS";
+    QSettings settings(QString((original_configdir / "libTAS.ini").c_str()), QSettings::IniFormat);
+    settings.setFallbacksEnabled(false);
+    if (settings.value("datadir", original_datadir.c_str()).toString().toStdString() != original_datadir.string())
+        return false;
+
+    std::error_code ec;
+    const std::filesystem::path prefixes = original_datadir / "proton";
+    return std::filesystem::is_directory(prefixes, ec) && !std::filesystem::is_empty(prefixes, ec) && !ec;
+}
+
+void Config::setImportAsked() const
+{
+    QSettings settings(QString((configdir / "libTAS.ini").c_str()), QSettings::IniFormat);
+    settings.setFallbacksEnabled(false);
+    settings.setValue("import_asked", true);
+}
+
+/* Move a directory, also to another filesystem. When it fails, the original is
+ * left as it was */
+static void moveDirectory(const std::filesystem::path& from, const std::filesystem::path& to, std::error_code& ec)
+{
+    std::filesystem::rename(from, to, ec);
+    if (ec != std::errc::cross_device_link)
+        return;
+
+    ec.clear();
+    std::filesystem::copy(from, to, std::filesystem::copy_options::recursive | std::filesystem::copy_options::copy_symlinks, ec);
+    std::error_code remove_ec;
+    std::filesystem::remove_all(ec ? to : from, remove_ec);
+}
+
+std::string Config::importSettings(const std::filesystem::path& original_configdir, bool move_prefixes) const
+{
+    const std::filesystem::path original_datadir = dataHome() / "libTAS";
+    const std::filesystem::path new_datadir = dataHome() / "Chaotic-libTAS";
+    const auto options = std::filesystem::copy_options::recursive | std::filesystem::copy_options::copy_symlinks;
+
+    std::string errors;
+    std::error_code ec;
+    auto checkError = [&errors, &ec] (const std::filesystem::path& path) {
+        if (ec)
+            errors += path.string() + ": " + ec.message() + "\n";
+        ec.clear();
+    };
+
+    std::filesystem::copy(original_configdir, configdir, options | std::filesystem::copy_options::overwrite_existing, ec);
+    checkError(original_configdir);
+
+    /* The directories are always saved. Forget those that are in the default
+     * data directory of the original libTAS, otherwise both programs would
+     * delete the savestates of each other. */
+    {
+        const std::string original_prefix = original_datadir.string() + "/";
+        QSettings settings(QString((configdir / "libTAS.ini").c_str()), QSettings::IniFormat);
+        settings.setFallbacksEnabled(false);
+        for (const char* key : {"datadir", "steamuserdir", "tempmoviedir", "savestatedir", "ramsearchdir", "extralib32dir", "extralib64dir"}) {
+            const std::string dir = settings.value(key).toString().toStdString() + "/";
+            if (dir.compare(0, original_prefix.size(), original_prefix) == 0)
+                settings.remove(key);
+        }
+    }
+
+    std::filesystem::create_directories(new_datadir / "proton", ec);
+    checkError(new_datadir);
+
+    /* Savestates are left out: they are large, and are removed at each start */
+    for (const char* dir : {"movie", "steam", "lib_i386", "lib_amd64"}) {
+        if (std::filesystem::exists(original_datadir / dir, ec))
+            std::filesystem::copy(original_datadir / dir, new_datadir / dir, options | std::filesystem::copy_options::skip_existing, ec);
+        checkError(original_datadir / dir);
+    }
+
+    if (move_prefixes) {
+        /* List them first, as moving them changes the directory */
+        std::vector<std::filesystem::path> prefixes;
+        for (std::filesystem::directory_iterator it(original_datadir / "proton", ec), end; !ec && (it != end); it.increment(ec))
+            prefixes.push_back(it->path());
+        checkError(original_datadir / "proton");
+
+        for (const auto& prefix : prefixes) {
+            const std::filesystem::path to = new_datadir / "proton" / prefix.filename();
+            if (std::filesystem::exists(to, ec))
+                ec = std::make_error_code(std::errc::file_exists);
+            else
+                moveDirectory(prefix, to, ec);
+            checkError(prefix);
+        }
+    }
+
+    return errors;
+}
+
 void Config::load(const std::filesystem::path& gamepath) {
 
     /* Open the general preferences */
@@ -463,21 +581,11 @@ void Config::load(const std::filesystem::path& gamepath) {
 
     ffmpegoptions = general_settings.value("ffmpegoptions", ffmpegoptions.c_str()).toString().toStdString();
 
-    char *path;
     if (general_settings.contains("datadir")) {
         datadir = general_settings.value("datadir").toString().toStdString();
     }
     else {
-        path = getenv("XDG_DATA_HOME");
-        if (path) {
-            datadir = path;
-        }
-        else {
-            datadir = getenv("HOME");
-            datadir /= ".local";
-            datadir /= "share";
-        }
-        datadir /= "libTAS";
+        datadir = dataHome() / "Chaotic-libTAS";
     }
 
     std::filesystem::path subpath;

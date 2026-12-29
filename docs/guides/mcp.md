@@ -12,10 +12,10 @@ libTAS includes a [Model Context Protocol](https://modelcontextprotocol.io) serv
 ## Setting it up
 
 1. Open `Tools > MCP Server...` and click on `Start`. The server is always stopped when libTAS starts, unless it is started with `--mcp-server`.
-2. Give the command shown in that window to the agent, once. For Claude Code, it is `claude mcp add libtas -- /path/to/libTAS --mcp-bridge`. Other agents need the same program and argument, as a server using the standard input and output.
+2. Give the command shown in that window to the agent, once. For Claude Code, it is `claude mcp add libtas -- /path/to/Chaotic-libTAS --mcp-bridge`. Other agents need the same program and argument, as a server using the standard input and output.
 3. Tick `Allow the agent to make changes` if the agent can do more than look. This choice is remembered. The `--mcp-allow-changes` option allows changes for a single run.
 
-The agent starts `libTAS --mcp-bridge`, which has no window and passes the messages to the libTAS that is open. The agent does not need to be restarted when libTAS is. One agent can be connected at a time.
+The agent starts `Chaotic-libTAS --mcp-bridge`, which has no window and passes the messages to the libTAS that is open. The agent does not need to be restarted when libTAS is. One agent can be connected at a time.
 
 To use two libTAS at once, set the environment variable `LIBTAS_MCP_NAME` to another name for the second one and for its agent. The command shown in the window includes it.
 

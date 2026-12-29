@@ -176,9 +176,9 @@ std::string McpProtocol::socketPath(std::string& error)
     std::string dir;
     const char* runtime = getenv("XDG_RUNTIME_DIR");
     if (runtime && *runtime)
-        dir = std::string(runtime) + "/libTAS";
+        dir = std::string(runtime) + "/Chaotic-libTAS";
     else
-        dir = "/tmp/libTAS-mcp-" + std::to_string(getuid());
+        dir = "/tmp/Chaotic-libTAS-mcp-" + std::to_string(getuid());
 
     /* Someone else could have created it in /tmp */
     struct stat st;

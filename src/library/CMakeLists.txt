@@ -298,7 +298,7 @@ function(libtas_add_library target)
         ${LIBSWRESAMPLE_CFLAGS_OTHER}
         ${LIBSWSCALE_CFLAGS_OTHER})
 
-    install(TARGETS ${target} LIBRARY DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(TARGETS ${target} LIBRARY DESTINATION ${LIBTAS_INSTALL_LIBDIR})
 endfunction()
 
 if(NOT LIBTAS_I386_LIB_ONLY)

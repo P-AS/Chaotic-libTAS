@@ -162,7 +162,7 @@ static QStringList vulkanRenderers()
 
 AboutWindow::AboutWindow(Context* c, QWidget *parent) : QDialog(parent), context(c)
 {
-    setWindowTitle(tr("About libTAS"));
+    setWindowTitle(tr("About Chaotic libTAS"));
 
     /* Draw the logo at the resolution of the screen */
     QSvgRenderer renderer(QString(":/logo.svg"));
@@ -177,7 +177,7 @@ AboutWindow::AboutWindow(Context* c, QWidget *parent) : QDialog(parent), context
     logoLabel->setPixmap(logo);
     logoLabel->setAlignment(Qt::AlignCenter);
 
-    const QString version = QString("libTAS %1.%2.%3").arg(MAJORVERSION).arg(MINORVERSION).arg(PATCHVERSION);
+    const QString version = QString("Chaotic libTAS %1.%2.%3").arg(MAJORVERSION).arg(MINORVERSION).arg(PATCHVERSION);
     QLabel* versionLabel = new QLabel(version);
     versionLabel->setAlignment(Qt::AlignCenter);
     QFont versionFont = versionLabel->font();

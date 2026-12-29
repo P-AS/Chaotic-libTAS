@@ -43,6 +43,9 @@ chmod +x linuxdeploy-plugin-qt-$ARCH.AppImage
 APPDIR_PATH=$(readlink -f ./AppDir)
 
 DESTDIR=$APPDIR_PATH cmake --install . --prefix /usr
+# Next to the program, so that linuxdeploy handles them the same way
+mv "$APPDIR_PATH"/usr/lib/Chaotic-libTAS/* "$APPDIR_PATH"/usr/bin/
+rmdir "$APPDIR_PATH"/usr/lib/Chaotic-libTAS
 
 # Point the qt plugin to the qmake of the Qt version that was built against
 if [ -z "$QMAKE" ] && grep -q '^LIBTAS_QT_VERSION_USED:INTERNAL=6$' CMakeCache.txt; then

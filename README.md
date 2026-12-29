@@ -1,4 +1,4 @@
-## <img src="https://raw.githubusercontent.com/clementgallet/libTAS/master/libTAS.svg" width="24"/> libTAS
+## <img src="libTAS.svg" width="24"/> Chaotic libTAS
 
 [![Discord](https://img.shields.io/discord/1564477467069124620?logo=discord)](https://discord.gg/amFSM2z3fa)
 [![Website](https://img.shields.io/badge/website-blue)](https://clementgallet.github.io/libTAS/)
@@ -6,13 +6,13 @@
 
 GNU/Linux software to give TAS tools to games. Code originates from [SuperMeatBoyTaser](https://github.com/DeathlyDeep/SuperMeatBoyTaser). It requires a GNU/Linux system with a recent kernel (at least 3.17 for the `memfd_create` syscall). Supported archs are `x86_64`, `x86` and `aarch64`. You will need Mesa's llvmpipe OpenGL driver to support savestates for games using OpenGL.
 
-This is a fork which aims to add modernizations, fix longstanding bugs, and revive support for Windows games through Wine/Proton, among other things. See [TODO.md](TODO.md) and how to [run Windows games through Wine/Proton](#run-windows-games-through-wineproton).
+Chaotic libTAS is a fork of [libTAS](https://github.com/clementgallet/libTAS) which aims to add modernizations, fix longstanding bugs, and revive support for Windows games through Wine/Proton, among other things. It can be installed alongside the original: the command is `Chaotic-libTAS`, and it has its own packages and settings. The first time it runs, it offers to copy the settings and data of the original libTAS, if any. See [TODO.md](TODO.md) and how to [run Windows games through Wine/Proton](#run-windows-games-through-wineproton).
 
-Discord server, for this fork: https://discord.gg/amFSM2z3fa
+Discord server, for Chaotic libTAS: https://discord.gg/amFSM2z3fa
 
 Discord server, for the original libTAS: https://discord.gg/3MBVAzU
 
-Website: https://clementgallet.github.io/libTAS/ (still in progress)
+Website, for the original libTAS: https://clementgallet.github.io/libTAS/ (still in progress)
 
 Additional documentation on tasvideos.org: https://tasvideos.org/EmulatorResources/LibTAS
 
@@ -32,7 +32,7 @@ If you don't have a Linux system beforehand, there are several options that you 
 
 ## Install
 
-You can download the latest stable version of the software in the [Releases](https://github.com/clementgallet/libTAS/releases) page. The current dependencies are:
+Chaotic libTAS has no stable release yet: use the [automated builds](https://github.com/P-AS/Chaotic-libTAS/actions/workflows/build.yml) (deb packages and AppImages, x86_64 and aarch64). Stable versions of the original libTAS are in its [Releases](https://github.com/clementgallet/libTAS/releases) page. The current dependencies are:
 
 * `libc6`, `libgcc1`, `libstdc++6`
 * `libqt6core6`, `libqt6gui6`, `libqt6svg6`, `libqt6widgets6`, `qt6-qpa-plugins`
@@ -46,7 +46,7 @@ You can download the latest stable version of the software in the [Releases](htt
 
 Installing with the debian package will install all the required packages as well.
 
-There are also [automated builds](https://github.com/P-AS/libTAS/actions/workflows/build.yml) (deb packages and AppImages, x86_64 and aarch64) available for the last interim version. On older distributions, use the AppImage with `anylinux` in its name, which bundles all its libraries and only needs glibc 2.28 for the games, or the x86_64 files with `ubuntu22.04` in their name.
+On older distributions, use the AppImage with `anylinux` in its name, which bundles all its libraries and only needs glibc 2.28 for the games, or the x86_64 files with `ubuntu22.04` in their name.
 
 ## Building
 
@@ -63,8 +63,8 @@ You will need to download and install the following to build libTAS:
 
 ### Cloning
 
-    git clone https://github.com/clementgallet/libTAS.git
-    cd libTAS
+    git clone https://github.com/P-AS/Chaotic-libTAS.git
+    cd Chaotic-libTAS
 
 ### Building
 
@@ -75,7 +75,7 @@ This configures the project with CMake into the `build` directory, and builds it
     cmake -S . -B build
     cmake --build build
 
-The build directory then has the program in `bin/libTAS`, and the `libtas.so` library (with `libtas32.so` and the dlls for Windows games, when built) in `lib/`. libTAS can be run from there directly: `build/bin/libTAS`.
+The build directory then has the program in `bin/Chaotic-libTAS`, and the `libtas.so` library (with `libtas32.so` and the dlls for Windows games, when built) in `lib/`. libTAS can be run from there directly: `build/bin/libTAS`.
 
 The following CMake options are available (the former `configure` flags are still accepted by `build.sh`):
 
@@ -107,7 +107,7 @@ To run this program, you can use the program shortcut in your system menu, or op
 
     libTAS [game_executable_path [game_cmdline_arguments]]
 
-You can type `libTAS -h` to have a description of the program options.
+You can type `Chaotic-libTAS -h` to have a description of the program options.
 
 The program prompts a graphical user interface where you can start the game or change several options. Details of the different options are available [here](https://tasvideos.org/EmulatorResources/LibTAS/MenuOptions)
 
@@ -144,23 +144,23 @@ For more information, [`wine.md`](wine.md) documents how Windows games run under
 
 ## Run on Linux using Docker
 
-The [Dockerfile](Dockerfile) builds a Debian 13 image with libTAS, [Ruffle](https://ruffle.rs) (Flash player) and [PCem](https://github.com/TASEmulators/pcem) (PC emulator). On x86_64, it can also run 32-bit games.
+The [Dockerfile](Dockerfile) builds a Debian 13 image with Chaotic libTAS, [Ruffle](https://ruffle.rs) (Flash player) and [PCem](https://github.com/TASEmulators/pcem) (PC emulator). On x86_64, it can also run 32-bit games.
 
 ### Install
 
 - install docker through your usual package manager
 - you may want to use docker as a non-root user. To do that, create the docker group: `sudo groupadd docker` and add the user to the group: `sudo usermod -aG docker $USER`
-- from the directory of this repository, run `docker build -t libtas .`. It downloads and builds the last version of each program, so it takes a while. To choose the versions (tags, branches or commits), add for example `--build-arg LIBTAS_VERSION=next`. `RUFFLE_VERSION` and `PCEM_VERSION` are also available.
+- from the directory of this repository, run `docker build -t chaotic-libtas .`. It downloads and builds the last version of each program, so it takes a while. To choose the versions (tags, branches or commits), add for example `--build-arg LIBTAS_VERSION=next`. `RUFFLE_VERSION` and `PCEM_VERSION` are also available.
 
 ### Run
 
 - to launch the container, run:
 
 ```
-docker run --net=host -ti --rm -v /tmp/.X11-unix:/tmp/.X11-unix -v "$XAUTHORITY:/root/.Xauthority:rw" -e DISPLAY libtas
+docker run --net=host -ti --rm -v /tmp/.X11-unix:/tmp/.X11-unix -v "$XAUTHORITY:/root/.Xauthority:rw" -e DISPLAY chaotic-libtas
 ```
 
-This should open a terminal in your container. You can then enter `libTAS` to launch the program. If everything goes right, you should see the libtas window appear. If you want to access to your local files, you can add `-v $HOME:/home` in the command options to map your $HOME directory to `/home`. Because of how Docker works, everything that is modified outside of this directory will not be preserved on later instances of the container.
+This should open a terminal in your container. You can then enter `Chaotic-libTAS` to launch the program. If everything goes right, you should see the libtas window appear. If you want to access to your local files, you can add `-v $HOME:/home` in the command options to map your $HOME directory to `/home`. Because of how Docker works, everything that is modified outside of this directory will not be preserved on later instances of the container.
 
 ## Logo
 
@@ -168,7 +168,7 @@ Made by brunovalads.
 
 ## License
 
-libTAS is distributed under the terms of the GNU General Public License v3.
+Chaotic libTAS is distributed under the terms of the GNU General Public License v3.
 
     Copyright (C) 2016-2024 clementgallet
     This program is free software: you can redistribute it and/or modify

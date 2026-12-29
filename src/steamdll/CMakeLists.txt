@@ -50,5 +50,5 @@ endforeach()
 
 if(_steamdll_outputs)
     add_custom_target(steamdll ALL DEPENDS ${_steamdll_outputs})
-    install(FILES ${_steamdll_outputs} DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(FILES ${_steamdll_outputs} DESTINATION ${LIBTAS_INSTALL_LIBDIR})
 endif()

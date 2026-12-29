@@ -122,14 +122,14 @@ MainWindow::MainWindow(Context* c) : QMainWindow(), context(c)
 
 #ifdef LIBTAS_INTERIM_COMMIT
 #ifdef LIBTAS_INTERIM_BRANCH
-    QString title = QString("libTAS v%1.%2.%3 - interim %4 %5")
+    QString title = QString("Chaotic libTAS v%1.%2.%3 - interim %4 %5")
         .arg(MAJORVERSION).arg(MINORVERSION).arg(PATCHVERSION)
         .arg(LIBTAS_INTERIM_COMMIT).arg(LIBTAS_INTERIM_BRANCH);
 #ifdef LIBTAS_INTERIM_DATE
     title = title + QString(" (%1)").arg(LIBTAS_INTERIM_DATE);
 #endif
 #else
-    QString title = QString("libTAS v%1.%2.%3 - interim %4")
+    QString title = QString("Chaotic libTAS v%1.%2.%3 - interim %4")
         .arg(MAJORVERSION).arg(MINORVERSION).arg(PATCHVERSION)
         .arg(LIBTAS_INTERIM_COMMIT);
 #ifdef LIBTAS_INTERIM_DATE
@@ -137,7 +137,7 @@ MainWindow::MainWindow(Context* c) : QMainWindow(), context(c)
 #endif
 #endif
 #else
-    QString title = QString("libTAS v%1.%2.%3").arg(MAJORVERSION).arg(MINORVERSION).arg(PATCHVERSION);
+    QString title = QString("Chaotic libTAS v%1.%2.%3").arg(MAJORVERSION).arg(MINORVERSION).arg(PATCHVERSION);
 #endif
 
     baseTitle = title;
@@ -789,7 +789,7 @@ void MainWindow::createInputMenu()
     /* Help Menu */
     QMenu *helpMenu = menuBar()->addMenu(tr("Help"));
 
-    helpMenu->addAction(tr("About libTAS..."), this, [this] { windowManager->showAboutWindow(); });
+    helpMenu->addAction(tr("About Chaotic libTAS..."), this, [this] { windowManager->showAboutWindow(); });
 }
 
 void MainWindow::showInputEditorWindow()

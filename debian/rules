@@ -21,7 +21,7 @@ export DEB_LDFLAGS_MAINT_APPEND = -Wl,--as-needed
 
 # dh_make generated override targets
 
-# Build the 32-bit library on amd64, it is packaged separately in libtas32
+# Build the 32-bit library on amd64, it is packaged separately in chaotic-libtas32
 DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
 ifeq ($(DEB_HOST_ARCH),amd64)
 CONFIGURE_ARGS += -DLIBTAS_BUILD_I386=ON
@@ -30,10 +30,10 @@ endif
 override_dh_auto_configure:
 	dh_auto_configure -- $(CONFIGURE_ARGS)
 
-# On amd64, also ship the steam_api.dll replacements used by Wine games with
-# the virtual Steam client (built with mingw-w64)
+# On amd64, also ship the steam_api.dll and xinput dll replacements used by
+# Wine games (built with mingw-w64)
 ifeq ($(DEB_HOST_ARCH),amd64)
 override_dh_install:
 	dh_install
-	dh_install -plibtas usr/bin/libtas-steam_api.dll usr/bin/libtas-steam_api64.dll usr/bin
+	dh_install -pchaotic-libtas 'usr/lib/Chaotic-libTAS/libtas-*.dll' usr/lib/Chaotic-libTAS
 endif

@@ -13,7 +13,7 @@ under libTAS through Wine on Linux, with the
 
 ## Requirements
 
-* libTAS built from source, so that `libTAS` is in `build/bin`, and `libtas.so`
+* libTAS built from source, so that `Chaotic-libTAS` is in `build/bin`, and `libtas.so`
   and the `libtas-xinput*.dll` files are in `build/lib`. The xinput dlls need
   the mingw-w64 cross compilers (`i686-w64-mingw32-gcc`).
 * Wine 11 (tested with 11.21, as packaged by Arch Linux). Proton is not needed.
@@ -75,7 +75,7 @@ The same settings from the command line:
 
 ```
 cd "$GAME"
-libTAS -s fastforward=false -s framerate_num=60 -s framerate_den=1 \
+Chaotic-libTAS -s fastforward=false -s framerate_num=60 -s framerate_den=1 \
     -s game_specific_sync=0 Rayman2.exe
 ```
 

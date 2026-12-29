@@ -1,4 +1,4 @@
-# Image with libTAS, Ruffle (Flash player) and PCem (PC emulator)
+# Image with Chaotic libTAS, Ruffle (Flash player) and PCem (PC emulator)
 #
 # Available build-args:
 # - RUFFLE_VERSION
@@ -74,8 +74,8 @@ FROM debian:13 AS libtas-builder
 
   # Install. The other dependencies are the ones of the deb packages
     ARG LIBTAS_VERSION=""
-    RUN git clone https://github.com/P-AS/Chaotic-libTAS.git /root/src/libTAS
-    WORKDIR /root/src/libTAS
+    RUN git clone https://github.com/P-AS/Chaotic-libTAS.git /root/src/Chaotic-libTAS
+    WORKDIR /root/src/Chaotic-libTAS
     RUN git checkout $LIBTAS_VERSION
     RUN mk-build-deps --install --remove --tool "apt-get -y --no-install-recommends" debian/control
     RUN DEB_BUILD_OPTIONS=noautodbgsym dpkg-buildpackage --no-sign -b
@@ -86,13 +86,13 @@ FROM debian:13-slim
 
   COPY --from=libtas-builder /debs /debs
 
-  # The packages of libTAS install what it needs, except the 32-bit libraries
+  # The packages of Chaotic libTAS install what it needs, except the 32-bit libraries
   RUN if [ "$(dpkg --print-architecture)" = amd64 ]; then \
         dpkg --add-architecture i386; \
         i386="libstdc++6:i386 libx11-6:i386 libx11-xcb1:i386 libxcb-randr0:i386 libasound2t64:i386 libavutil59:i386 libswresample5:i386 libswscale8:i386 libgl1:i386 libgl1-mesa-dri:i386"; \
       fi; \
       apt-get update && apt-get install -y --no-install-recommends \
-  # libTAS
+  # Chaotic libTAS
         /debs/*.deb \
         fonts-liberation \
         libegl1 \
@@ -113,7 +113,7 @@ FROM debian:13-slim
         xvfb && \
       rm -rf /debs /var/lib/apt/lists/*
 
-  # Otherwise, libTAS won't start
+  # Otherwise, Chaotic-libTAS won't start
   RUN mkdir -p /root/.config /root/.local/share
 
   COPY --from=pcem-builder /root/src/pcem/pcem /usr/local/bin/pcem

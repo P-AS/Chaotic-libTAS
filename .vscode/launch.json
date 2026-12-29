@@ -8,7 +8,7 @@
             "name": "(gdb) Launch",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/build/bin/libTAS",
+            "program": "${workspaceFolder}/build/bin/Chaotic-libTAS",
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}/build/bin/",

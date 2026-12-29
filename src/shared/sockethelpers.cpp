@@ -40,7 +40,7 @@
 #include <errno.h>
 
 
-#define SOCKET_FILENAME "/tmp/libTAS.socket"
+#define SOCKET_FILENAME "/tmp/Chaotic-libTAS.socket"
 
 #ifndef MSG_NOSIGNAL
 #define MSG_NOSIGNAL 0

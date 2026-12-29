@@ -13,7 +13,7 @@ prefix, so your Steam install and its prefix are left alone.
 
 ## Requirements
 
-* libTAS built from source, so that `libTAS` is in `build/bin` and `libtas.so`
+* libTAS built from source, so that `Chaotic-libTAS` is in `build/bin` and `libtas.so`
   in `build/lib`.
 * Sonic Generations installed through Steam.
 * Proton 11.0 installed through Steam (other versions were not tested).
@@ -201,7 +201,7 @@ the game display, with Proton:
 cd "$TEST/game"
 env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=xcb DISPLAY=:42 \
     WINEDLLOVERRIDES="d3dcompiler_47=n,b;winebus.sys=d" \
-    /path/to/libTAS/build/bin/libTAS \
+    /path/to/libTAS/build/bin/Chaotic-libTAS \
     -s use_proton=true -s "proton_path=$PROTON" -s opengl_soft=true \
     -s game_specific_sync=64 \
     SonicGenerations.exe

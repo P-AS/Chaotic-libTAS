@@ -10,7 +10,7 @@ endforeach()
 project(libTAS
     VERSION ${_libtas_MAJOR}.${_libtas_MINOR}.${_libtas_PATCH}
     DESCRIPTION "Tool-assisted speedrun tools for Linux games"
-    HOMEPAGE_URL "https://github.com/clementgallet/libTAS"
+    HOMEPAGE_URL "https://github.com/P-AS/Chaotic-libTAS"
     LANGUAGES CXX)
 
 include(GNUInstallDirs)
@@ -106,8 +106,9 @@ configure_file(cmake/config.h.cmake.in ${PROJECT_BINARY_DIR}/config.h)
 #### Targets ####
 
 # The build directory gets the program in bin/, and libtas.so, libtas32.so and
-# the Windows dlls in lib/, where libTAS finds them. Installing puts them all
-# in the same directory instead.
+# the Windows dlls in lib/, where libTAS finds them. Installing puts them in
+# their own directory, to not conflict with the ones of the original libTAS.
+set(LIBTAS_INSTALL_LIBDIR lib/Chaotic-libTAS)
 set(LIBTAS_OUTPUT_BINDIR ${PROJECT_BINARY_DIR}/bin)
 set(LIBTAS_OUTPUT_LIBDIR ${PROJECT_BINARY_DIR}/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${LIBTAS_OUTPUT_BINDIR})
@@ -121,6 +122,6 @@ if(NOT LIBTAS_I386_LIB_ONLY AND NOT LIBTAS_LIB_ONLY)
     add_subdirectory(src/steamdll)
     add_subdirectory(src/xinputdll)
 
-    install(FILES libTAS.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-    install(FILES libTAS.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+    install(FILES Chaotic-libTAS.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES libTAS.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME Chaotic-libTAS.svg)
 endif()

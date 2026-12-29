@@ -54,17 +54,17 @@ cmake -S . -B build-anylinux -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall
 cmake --build build-anylinux -j"$(nproc)" --target $TARGETS
 
 # quick-sharun needs the program to be installed in /usr
-cp build-anylinux/bin/libTAS /usr/bin/
+cp build-anylinux/bin/Chaotic-libTAS /usr/bin/
 mkdir -p /usr/share/icons/hicolor/scalable/apps
-cp libTAS.svg /usr/share/icons/hicolor/scalable/apps/
-cp libTAS.desktop /usr/share/applications/
+cp libTAS.svg /usr/share/icons/hicolor/scalable/apps/Chaotic-libTAS.svg
+cp Chaotic-libTAS.desktop /usr/share/applications/
 
-export ICON=/usr/share/icons/hicolor/scalable/apps/libTAS.svg
-export DESKTOP=/usr/share/applications/libTAS.desktop
+export ICON=/usr/share/icons/hicolor/scalable/apps/Chaotic-libTAS.svg
+export DESKTOP=/usr/share/applications/Chaotic-libTAS.desktop
 export OUTPATH=./dist
-export OUTNAME=libTAS-anylinux-"$ARCH".AppImage
+export OUTNAME=Chaotic-libTAS-anylinux-"$ARCH".AppImage
 
-quick-sharun /usr/bin/libTAS
+quick-sharun /usr/bin/Chaotic-libTAS
 
 # quick-sharun replaces the /usr/share and /usr/lib paths of the program with
 # links to the AppImage. Those of libTAS are about the files of the system, for
@@ -72,7 +72,7 @@ quick-sharun /usr/bin/libTAS
 # remove the hook that makes the links, which nothing else must use.
 hook=AppDir/bin/01-path-mapping-hardcoded.hook
 if [ -f "$hook" ]; then
-	strip -o AppDir/shared/bin/libTAS build-anylinux/bin/libTAS
+	strip -o AppDir/shared/bin/Chaotic-libTAS build-anylinux/bin/Chaotic-libTAS
 	for path in $(sed -n 's/^_tmp_[a-z]*=//p' "$hook" | tr -d '"'); do
 		if grep -rlF "/tmp/$path" AppDir/lib/ AppDir/shared/; then
 			echo "ERROR: the files above need the links made by $hook" >&2

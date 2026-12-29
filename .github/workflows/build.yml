@@ -70,6 +70,8 @@ jobs:
           QMAKE: /usr/lib/qt6/bin/qmake
           APPIMAGE_EXTRACT_AND_RUN: 1
           NO_CLEANUP: 1
+          # Named after the desktop file by default
+          LDAI_OUTPUT: Chaotic-libTAS-${{ matrix.arch }}.AppImage
         run: |
           wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-$ARCH.AppImage
           wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-$ARCH.AppImage
@@ -82,23 +84,26 @@ jobs:
 
           # The AppImage bundles both the 64-bit and the 32-bit libraries
           mkdir AppDir
-          cp -a debian/libtas/usr AppDir/
+          cp -a debian/chaotic-libtas/usr AppDir/
           # linuxdeploy needs a PNG icon at the top of the AppDir for the desktop file
-          rsvg-convert -w 256 -h 256 libTAS.svg -o AppDir/libTAS.png
-          if [ -d debian/libtas32/usr ]; then
-            cp -a debian/libtas32/usr AppDir/
+          rsvg-convert -w 256 -h 256 libTAS.svg -o AppDir/Chaotic-libTAS.png
+          if [ -d debian/chaotic-libtas32/usr ]; then
+            cp -a debian/chaotic-libtas32/usr AppDir/
           fi
+          # Next to the program, so that linuxdeploy handles them the same way
+          mv AppDir/usr/lib/Chaotic-libTAS/* AppDir/usr/bin/
+          rmdir AppDir/usr/lib/Chaotic-libTAS
           ./linuxdeploy-$ARCH.AppImage --appimage-extract-and-run --appdir AppDir/ --plugin qt --output appimage
 
       - name: Rename artifacts
         run: |
           sha=$(git rev-parse --short HEAD)
           mkdir dist
-          mv ../libtas_*_${{ matrix.deb_arch }}.deb dist/libtas-deb-${{ matrix.arch }}${{ matrix.suffix }}-${sha}.deb
-          if ls ../libtas32_*_${{ matrix.deb_arch }}.deb >/dev/null 2>&1; then
-            mv ../libtas32_*_${{ matrix.deb_arch }}.deb dist/libtas32-deb-${{ matrix.arch }}${{ matrix.suffix }}-${sha}.deb
+          mv ../chaotic-libtas_*_${{ matrix.deb_arch }}.deb dist/Chaotic-libTAS-deb-${{ matrix.arch }}${{ matrix.suffix }}-${sha}.deb
+          if ls ../chaotic-libtas32_*_${{ matrix.deb_arch }}.deb >/dev/null 2>&1; then
+            mv ../chaotic-libtas32_*_${{ matrix.deb_arch }}.deb dist/Chaotic-libTAS32-deb-${{ matrix.arch }}${{ matrix.suffix }}-${sha}.deb
           fi
-          mv libTAS-${{ matrix.arch }}.AppImage dist/libtas-appimage-${{ matrix.arch }}${{ matrix.suffix }}-${sha}.AppImage
+          mv Chaotic-libTAS-${{ matrix.arch }}.AppImage dist/Chaotic-libTAS-appimage-${{ matrix.arch }}${{ matrix.suffix }}-${sha}.AppImage
           ls -l dist
           echo "SHA=${sha}" >> "$GITHUB_ENV"
 
@@ -106,20 +111,20 @@ jobs:
       - name: Upload deb package
         uses: actions/upload-artifact@v7
         with:
-          path: dist/libtas-deb-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.deb
+          path: dist/Chaotic-libTAS-deb-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.deb
           archive: false
 
       - name: Upload 32-bit deb package
         if: matrix.arch == 'x86_64'
         uses: actions/upload-artifact@v7
         with:
-          path: dist/libtas32-deb-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.deb
+          path: dist/Chaotic-libTAS32-deb-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.deb
           archive: false
 
       - name: Upload AppImage
         uses: actions/upload-artifact@v7
         with:
-          path: dist/libtas-appimage-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.AppImage
+          path: dist/Chaotic-libTAS-appimage-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.AppImage
           archive: false
 
   # The library loaded in games uses the glibc of the system, so the one of the
@@ -194,12 +199,12 @@ jobs:
       - name: Rename artifact
         run: |
           sha=$(git rev-parse --short HEAD)
-          mv dist/libTAS-anylinux-${{ matrix.arch }}.AppImage dist/libtas-anylinux-appimage-${{ matrix.arch }}-${sha}.AppImage
+          mv dist/Chaotic-libTAS-anylinux-${{ matrix.arch }}.AppImage dist/Chaotic-libTAS-anylinux-appimage-${{ matrix.arch }}-${sha}.AppImage
           ls -l dist
           echo "SHA=${sha}" >> "$GITHUB_ENV"
 
       - name: Upload AppImage
         uses: actions/upload-artifact@v7
         with:
-          path: dist/libtas-anylinux-appimage-${{ matrix.arch }}-${{ env.SHA }}.AppImage
+          path: dist/Chaotic-libTAS-anylinux-appimage-${{ matrix.arch }}-${{ env.SHA }}.AppImage
           archive: false
