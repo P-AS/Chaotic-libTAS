@@ -49,6 +49,11 @@ public:
     /* Handle an event from the queue and return flags */
     int handleEvent();
 
+    /* Invoke a hotkey synchronously at a frame boundary without modal dialogs.
+     * Returns the frame-advance flag; an empty error means success. */
+    bool remoteHotkey(HotKeyType type, bool pressed, QString &error);
+    void remotePause();
+
     /* Determine if we are allowed to send inputs to the game, based on which
      * window has focus and our settings.
      */
@@ -79,7 +84,7 @@ protected:
 
     virtual EventType nextEvent(HotKey &hk) = 0;
 
-    bool processEvent(EventType type, const HotKey &hk);
+    bool processEvent(EventType type, const HotKey &hk, QString *remoteError = nullptr);
 
 signals:
     void alertToShow(QString str);

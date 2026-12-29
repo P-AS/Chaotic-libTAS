@@ -117,6 +117,7 @@ set(LIBTAS_PROGRAM_SOURCES
     GameEvents.cpp
     GameEventsXcb.cpp
     GameLoop.cpp
+    RemoteControl.cpp
     GameThread.cpp
     LogOutput.cpp
     KeyMapping.cpp

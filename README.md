@@ -125,6 +125,12 @@ Note: the game starts up **paused**.
 
 libTAS has an MCP server, in `Tools > MCP Server...`, that lets an AI agent look at the game and the movie, and change them if you allow it. See [the guide](docs/guides/mcp.md).
 
+## Programmatic control (optional)
+
+On Linux, set `LIBTAS_CONTROL_SOCKET` to an absolute path in a private directory
+to enable the local JSON control API. See [the remote control protocol](docs/remote-control.md)
+for savestates, frame stepping, input overrides and a Python client example.
+
 ## Run Windows games through Wine/Proton
 
 > [!IMPORTANT]

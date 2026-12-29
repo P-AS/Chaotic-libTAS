@@ -103,6 +103,8 @@
 * About window: show the X11 server (Xorg or XWayland) and its version
 * Publish nightly releases every day when there are changes, with the version
   they are based on and their date, also shown in the title and About window
+* Add a socket to control libTAS from an external script, enabled with the
+  LIBTAS_CONTROL_SOCKET environment variable (#2)
 
 ### Changed
 
