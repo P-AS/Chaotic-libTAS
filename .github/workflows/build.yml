@@ -16,6 +16,10 @@ jobs:
           - arch: x86_64
             deb_arch: amd64
             runner: ubuntu-26.04
+            # The x86_64 image of GitHub for 26.04 has a compiler and packages
+            # for x86-64-v3 (AVX2), which don't run on older processors. The
+            # ones of the plain image do.
+            container: ubuntu:26.04
           - arch: aarch64
             deb_arch: arm64
             runner: ubuntu-26.04-arm
@@ -25,8 +29,17 @@ jobs:
             runner: ubuntu-22.04
             suffix: -ubuntu22.04
     runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
 
     steps:
+      # Without git, the checkout does not include the history
+      - name: Install the tools missing in the container
+        if: matrix.container
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends ca-certificates git sudo tzdata
+          git config --system --add safe.directory '*'
+
       - uses: actions/checkout@v7
         with:
           # The git history is needed to embed the commit hash and date
@@ -60,6 +73,14 @@ jobs:
           for target in i686-w64-mingw32 x86_64-w64-mingw32; do
             sudo update-alternatives --set $target-g++ /usr/bin/$target-g++-posix
           done
+
+      - name: Check that the compiler targets every x86_64 processor
+        if: matrix.arch == 'x86_64'
+        run: |
+          if g++ -dM -E -x c++ /dev/null | grep -E '__(SSE3|AVX)__'; then
+            echo "::error::The compiler uses instructions that older processors don't have"
+            exit 1
+          fi
 
       - name: Build deb package
         run: DEB_BUILD_OPTIONS=nostrip dpkg-buildpackage --no-sign -b

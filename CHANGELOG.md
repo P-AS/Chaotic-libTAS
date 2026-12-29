@@ -405,6 +405,8 @@
   or to send joystick events
 * Fix the replacement xinput dlls missing in the deb packages and AppImages
 * aarch64: fix the debug build, and a compiler warning in the signature search
+* Fix the x86_64 deb package and AppImage of the automated builds needing a
+  processor with AVX2
 
 ## [1.4.8] - 2026-05-14
 ### Added
