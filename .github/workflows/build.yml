@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    name: Build (${{ matrix.arch }})
+    name: Build (${{ matrix.arch }}, ${{ matrix.runner }})
     strategy:
       fail-fast: false
       matrix:
@@ -19,6 +19,11 @@ jobs:
           - arch: aarch64
             deb_arch: arm64
             runner: ubuntu-26.04-arm
+          # Oldest runner available, for users of older distributions
+          - arch: x86_64
+            deb_arch: amd64
+            runner: ubuntu-22.04
+            suffix: -ubuntu22.04
     runs-on: ${{ matrix.runner }}
 
     steps:
@@ -41,6 +46,15 @@ jobs:
           sudo apt-get install --yes --no-install-recommends gcc-multilib g++-multilib libc6-dev-i386 \
             libx11-dev:i386 libx11-xcb-dev:i386 libxcb-randr0-dev:i386 libasound2-dev:i386 \
             libavutil-dev:i386 libswresample-dev:i386 libswscale-dev:i386
+
+      # The default mingw-w64 compilers of Ubuntu 22.04 use win32 threads, which
+      # lack std::mutex in this version of gcc
+      - name: Use mingw-w64 compilers with posix threads
+        if: matrix.runner == 'ubuntu-22.04'
+        run: |
+          for target in i686-w64-mingw32 x86_64-w64-mingw32; do
+            sudo update-alternatives --set $target-g++ /usr/bin/$target-g++-posix
+          done
 
       - name: Build deb package
         run: DEB_BUILD_OPTIONS=nostrip dpkg-buildpackage --no-sign -b
@@ -75,11 +89,11 @@ jobs:
         run: |
           sha=$(git rev-parse --short HEAD)
           mkdir dist
-          mv ../libtas_*_${{ matrix.deb_arch }}.deb dist/libtas-deb-${{ matrix.arch }}-${sha}.deb
+          mv ../libtas_*_${{ matrix.deb_arch }}.deb dist/libtas-deb-${{ matrix.arch }}${{ matrix.suffix }}-${sha}.deb
           if ls ../libtas32_*_${{ matrix.deb_arch }}.deb >/dev/null 2>&1; then
-            mv ../libtas32_*_${{ matrix.deb_arch }}.deb dist/libtas32-deb-${{ matrix.arch }}-${sha}.deb
+            mv ../libtas32_*_${{ matrix.deb_arch }}.deb dist/libtas32-deb-${{ matrix.arch }}${{ matrix.suffix }}-${sha}.deb
           fi
-          mv libTAS-${{ matrix.arch }}.AppImage dist/libtas-appimage-${{ matrix.arch }}-${sha}.AppImage
+          mv libTAS-${{ matrix.arch }}.AppImage dist/libtas-appimage-${{ matrix.arch }}${{ matrix.suffix }}-${sha}.AppImage
           ls -l dist
           echo "SHA=${sha}" >> "$GITHUB_ENV"
 
@@ -87,18 +101,18 @@ jobs:
       - name: Upload deb package
         uses: actions/upload-artifact@v7
         with:
-          path: dist/libtas-deb-${{ matrix.arch }}-${{ env.SHA }}.deb
+          path: dist/libtas-deb-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.deb
           archive: false
 
       - name: Upload 32-bit deb package
         if: matrix.arch == 'x86_64'
         uses: actions/upload-artifact@v7
         with:
-          path: dist/libtas32-deb-${{ matrix.arch }}-${{ env.SHA }}.deb
+          path: dist/libtas32-deb-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.deb
           archive: false
 
       - name: Upload AppImage
         uses: actions/upload-artifact@v7
         with:
-          path: dist/libtas-appimage-${{ matrix.arch }}-${{ env.SHA }}.AppImage
+          path: dist/libtas-appimage-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.SHA }}.AppImage
           archive: false

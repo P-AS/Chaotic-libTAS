@@ -91,6 +91,8 @@
   game, its memory and the movie, and change them if allowed
 * Add the --mcp-server, --mcp-allow-changes and --mcp-bridge command-line
   options
+* Add GitHub Actions builds of the x86_64 deb packages and AppImage on Ubuntu
+  22.04, for older distributions
 
 ### Changed
 
@@ -381,6 +383,8 @@
 * Fix a memory corruption when loading a movie with a controller number of 5
 * Fix the framerate being recorded with a null denominator in each frame
 * aarch64: fix a random crash when several threads link the same function
+* Fix building on Ubuntu 22.04, and support the version of swscale it has
+  (libswscale5)
 
 ## [1.4.8] - 2026-05-14
 ### Added

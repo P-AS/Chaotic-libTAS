@@ -39,7 +39,10 @@ std::unique_ptr<GlobalPointer> createScreenCastPointer()
 #include <gio/gio.h>
 #include <pipewire/pipewire.h>
 #include <spa/param/video/format-utils.h>
-#include <spa/param/buffers.h>
+#include <spa/param/param.h>
+#if __has_include(<spa/param/buffers.h>)
+#include <spa/param/buffers.h> // part of param.h in older versions
+#endif
 #include <spa/buffer/meta.h>
 
 /* Mutter, and niri which implements the same interface for its portal, give the

@@ -40,21 +40,22 @@ struct ScopeInfo
 {
     std::string label;
     std::string description; // to show in the tooltip
-    int type; // for display
+    int type = 0; // for display
 
     TimeHolder startTime;
     TimeHolder lengthTime;
 
-    int nodeId;
-    int parentNodeId;
-    unsigned int depth;
+    int nodeId = 0;
+    int parentNodeId = 0;
+    unsigned int depth = 0;
 };
 
 struct Database
 {
     static const int maxNodes = 10000;
 
-    ScopeInfo nodes[maxNodes] {};
+    /* No {} initializer, older gcc versions take forever to compile it */
+    ScopeInfo nodes[maxNodes];
     std::vector<std::vector<int>> nodesByDepth;
     TimeHolder minTime;
 

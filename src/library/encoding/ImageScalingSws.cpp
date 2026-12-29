@@ -37,7 +37,6 @@ namespace libtas {
  * library versions depending on your distro.
  */
 DEFINE_ORIG_POINTER(swscale_version)
-DEFINE_ORIG_POINTER(sws_scale_frame)
 DEFINE_ORIG_POINTER(sws_getContext)
 DEFINE_ORIG_POINTER(sws_scale)
 DEFINE_ORIG_POINTER(sws_freeContext)
@@ -55,6 +54,7 @@ ImageScalingSws::ImageScalingSws(void)
         LINK_NAMESPACE_FULLNAME(sws_getContext, "libswscale.so.8");
         LINK_NAMESPACE_FULLNAME(sws_getContext, "libswscale.so.7");
         LINK_NAMESPACE_FULLNAME(sws_getContext, "libswscale.so.6");
+        LINK_NAMESPACE_FULLNAME(sws_getContext, "libswscale.so.5");
     }
     /* Still test if it succeeded. */
     if (!orig::sws_getContext) {

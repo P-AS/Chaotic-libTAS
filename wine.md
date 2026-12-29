@@ -625,6 +625,12 @@ and 32-bit PE code cannot call our 64-bit unix code anyway.
   paths, converted with `wine_get_dos_file_name`). Remote storage files are
   then opened through `NtCreateFile`, so "Prevent writing to disk" applies.
   `LIBTAS_STEAM_LOG_LEVEL=5` prints every call on stderr (default: warnings).
+- Ubuntu 22.04 (mingw-w64 8, gcc 10) needs two things to build the dlls: the
+  posix threads variant of g++ (`update-alternatives --set
+  i686-w64-mingw32-g++ /usr/bin/i686-w64-mingw32-g++-posix`, same for x86_64),
+  because the default win32 one has no `std::mutex`, and an explicit
+  `_WIN32_WINNT` for `InitOnceExecuteOnce()` in xinput.c (set in its
+  CMakeLists.txt).
 - The dlls are built with `-D__USE_MINGW_ANSI_STDIO=1` and the logger is
   declared `format(gnu_printf)`, because the default printf of mingw is the
   one of msvcrt, which does not know `%zu` (`3543d244`). The dlls are built

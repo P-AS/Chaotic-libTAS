@@ -22,6 +22,8 @@ set(_xinputdll_dir ${LIBTAS_OUTPUT_LIBDIR})
 # starts with this signature (as winebuild writes it)
 set(_xinputdll_signature "Wine builtin DLL\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0")
 
+# Older mingw-w64 versions target by default a Windows version without
+# InitOnceExecuteOnce(), so set it explicitly with _WIN32_WINNT
 set(_xinputdll_outputs)
 foreach(_arch 32 64)
     if(_arch EQUAL 32)
@@ -41,7 +43,7 @@ foreach(_arch 32 64)
         set(_dll libtas-${_version}${_suffix}.dll)
         add_custom_command(
             OUTPUT ${_xinputdll_dir}/${_dll}
-            COMMAND ${_cc} -O2 -Wall -pedantic -shared -static-libgcc
+            COMMAND ${_cc} -O2 -Wall -pedantic -shared -static-libgcc -D_WIN32_WINNT=0x0A00
                     -I${PROJECT_SOURCE_DIR}/src/library
                     ${_xinputdll_source} ${CMAKE_CURRENT_SOURCE_DIR}/${_version}.def
                     -Wl,--kill-at,--enable-stdcall-fixup -o ${_xinputdll_dir}/${_dll}

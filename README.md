@@ -42,11 +42,11 @@ You can download the latest stable version of the software in the [Releases](htt
 * `libcap`
 * `file`
 * `libswresample2` or `libswresample3` or `libswresample4` or `libswresample5` or `libswresample6`, `libasound2`
-* `libswscale6` or `libswscale7` or `libswscale8` or `libswscale9`
+* `libswscale5` or `libswscale6` or `libswscale7` or `libswscale8` or `libswscale9`
 
 Installing with the debian package will install all the required packages as well.
 
-There are also [automated builds](https://github.com/P-AS/libTAS/actions/workflows/build.yml) (deb packages and AppImages, x86_64 and aarch64) available for the last interim version.
+There are also [automated builds](https://github.com/P-AS/libTAS/actions/workflows/build.yml) (deb packages and AppImages, x86_64 and aarch64) available for the last interim version. On older distributions, use the x86_64 files with `ubuntu22.04` in their name.
 
 ## Building
 
