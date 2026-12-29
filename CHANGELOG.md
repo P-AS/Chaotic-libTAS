@@ -168,6 +168,8 @@
 * Agent instructions: commits and pull requests must not credit AI models or
   tools
 * Agent instructions: describe how to write commit titles and descriptions
+* Restore the Dockerfile, updated to Debian 13 and Qt6. It installs this fork
+  from its deb packages
 
 ### Fixed
 

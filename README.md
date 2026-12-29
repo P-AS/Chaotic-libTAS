@@ -142,6 +142,26 @@ libTAS blocks the pulseaudio driver of Wine (`winepulse.so`), so that Wine outpu
 
 For more information, [`wine.md`](wine.md) documents how Windows games run under libTAS: how it is hooked, what was tested, the design choices, and the known limitations in its [Open problems](wine.md#open-problems) section. Read it before reporting a Wine issue.
 
+## Run on Linux using Docker
+
+The [Dockerfile](Dockerfile) builds a Debian 13 image with libTAS, [Ruffle](https://ruffle.rs) (Flash player) and [PCem](https://github.com/TASEmulators/pcem) (PC emulator). On x86_64, it can also run 32-bit games.
+
+### Install
+
+- install docker through your usual package manager
+- you may want to use docker as a non-root user. To do that, create the docker group: `sudo groupadd docker` and add the user to the group: `sudo usermod -aG docker $USER`
+- from the directory of this repository, run `docker build -t libtas .`. It downloads and builds the last version of each program, so it takes a while. To choose the versions (tags, branches or commits), add for example `--build-arg LIBTAS_VERSION=next`. `RUFFLE_VERSION` and `PCEM_VERSION` are also available.
+
+### Run
+
+- to launch the container, run:
+
+```
+docker run --net=host -ti --rm -v /tmp/.X11-unix:/tmp/.X11-unix -v "$XAUTHORITY:/root/.Xauthority:rw" -e DISPLAY libtas
+```
+
+This should open a terminal in your container. You can then enter `libTAS` to launch the program. If everything goes right, you should see the libtas window appear. If you want to access to your local files, you can add `-v $HOME:/home` in the command options to map your $HOME directory to `/home`. Because of how Docker works, everything that is modified outside of this directory will not be preserved on later instances of the container.
+
 ## Logo
 
 Made by brunovalads.
