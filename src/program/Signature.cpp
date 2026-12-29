@@ -78,6 +78,8 @@ std::string Signature::toIdaString() const
     return string;
 }
 
+#if defined(__i386__) || defined(__x86_64__)
+// Helpers of the AVX2 search
 static inline uint32_t get_first_bit_set(uint32_t x)
 {
     return __builtin_ctz(x);
@@ -102,7 +104,6 @@ static int memcmp_mask(const uint8_t *buffer1, const uint8_t *buffer2, const uin
 }
 
 // Find signature pattern in memory
-#if defined(__i386__) || defined(__x86_64__)
 __attribute__((target("avx2"))) uint8_t* SigSearch::FindAVX2(uint8_t* data, size_t size, const Signature &sig, bool hasWildcards)
 {
     const uint8_t *pat = sig.bytes.data();
@@ -304,14 +305,11 @@ int SigSearch::Search(uint8_t* input, size_t inputLen, const Signature &sig, ptr
 {
 #if defined(__i386__) || defined(__x86_64__)
     static bool isAVX2Supported = __builtin_cpu_supports("avx2");
-#else
+    if (isAVX2Supported)
+        return SearchAVX2(input, inputLen, sig, output_offset);
+#endif
     /* AVX2 is for x86 arch, but a similar function could be written for aarch64 using SIMD:
      * <http://0x80.pl/notesen/2016-11-28-simd-strfind.html#aarch64-64-bit-code>
      */
-    static bool isAVX2Supported = false;
-#endif
-    if (isAVX2Supported)
-        return SearchAVX2(input, inputLen, sig, output_offset);
-    else
-        return SearchCommon(input, inputLen, sig, output_offset);
+    return SearchCommon(input, inputLen, sig, output_offset);
 }

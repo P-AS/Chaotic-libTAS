@@ -404,6 +404,7 @@
 * Fix compiler warnings on Ubuntu 22.04, and log failures to truncate savefiles
   or to send joystick events
 * Fix the replacement xinput dlls missing in the deb packages and AppImages
+* aarch64: fix the debug build, and a compiler warning in the signature search
 
 ## [1.4.8] - 2026-05-14
 ### Added
