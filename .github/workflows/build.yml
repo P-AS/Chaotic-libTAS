@@ -27,7 +27,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The git history is needed to embed the commit hash and date
           fetch-depth: 0

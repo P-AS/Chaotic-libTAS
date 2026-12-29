@@ -32,9 +32,6 @@
 #include <dlfcn.h>
 
 #define RETURN_SYMBOL_DETAILED(FUNC, NEW_FUNC) \
-    if (! NEW_FUNC) { \
-        LOG(LL_WARN, LCF_HOOK | LCF_VULKAN,"  Trying to hook Vulkan function %s that we didn't define", symbol); \
-    } \
     if (!strcmp(symbol, "vk" #FUNC)) { \
         if (real_pointer == reinterpret_cast<void*>(NEW_FUNC)) { \
             LOG(LL_WARN, LCF_HOOK | LCF_VULKAN,"  Vulkan proc function failed at finding the real function %s, using the standard symbol loading method instead", symbol); \

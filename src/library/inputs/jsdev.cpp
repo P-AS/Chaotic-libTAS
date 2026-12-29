@@ -116,8 +116,10 @@ void write_jsdev(struct js_event ev, int jsnum)
     int pipeSize;
     NATIVECALL(MYASSERT(ioctl(jsdevfds[jsnum].first.first, FIONREAD, &pipeSize) == 0));
 
-    if (pipeSize < static_cast<int>(64*sizeof(ev)))
-        write(jsdevfds[jsnum].first.second, &ev, sizeof(ev));
+    if (pipeSize < static_cast<int>(64*sizeof(ev))) {
+        if (write(jsdevfds[jsnum].first.second, &ev, sizeof(ev)) != static_cast<ssize_t>(sizeof(ev)))
+            LOG(LL_WARN, LCF_JOYSTICK, "could not write jsdev event");
+    }
     else {
         LOG(LL_WARN, LCF_JOYSTICK, "did not write jsdev event, too many already.");
     }

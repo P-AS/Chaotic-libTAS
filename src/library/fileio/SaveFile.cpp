@@ -91,7 +91,10 @@ char* SaveFile::canonicalizeFile(const char *file)
     /* Convert relative to absolute path */
     if (!ISSLASH(file[0])) {
         absfile = static_cast<char*>(malloc (2*PATH_MAX));
-        getcwd(absfile, PATH_MAX);
+        if (!getcwd(absfile, PATH_MAX)) {
+            free(absfile);
+            return nullptr;
+        }
         size_t l = strnlen(absfile, PATH_MAX);
         absfile[l] = '/';
         strncpy(absfile+l+1, file, PATH_MAX);
@@ -266,8 +269,8 @@ FILE* SaveFile::open(const char *modes) {
     if (strstr(modes, "w") != nullptr) {
         fseek(stream, 0, SEEK_SET);
         /* TODO: Truncating custom savefile streams is not supported! */
-        if (fd < FIRST_SAVEFILE_STREAM_FD)
-            ftruncate(fd, 0);
+        if ((fd < FIRST_SAVEFILE_STREAM_FD) && (ftruncate(fd, 0) < 0))
+            LOG(LL_ERROR, LCF_FILEIO, "Could not truncate savefile %s", filename.c_str());
     }
     else if (strstr(modes, "a") != nullptr) {
         fseek(stream, 0, SEEK_END);
@@ -301,8 +304,8 @@ int SaveFile::open(int flags)
 
     /* If we already register the savefile, just return the file descriptor. */
     if (fd != 0) {
-        if (overwrite) {
-            ftruncate(fd, 0);
+        if (overwrite && (ftruncate(fd, 0) < 0)) {
+            LOG(LL_ERROR, LCF_FILEIO, "Could not truncate savefile %s", filename.c_str());
         }
     }
     else if (removed) {

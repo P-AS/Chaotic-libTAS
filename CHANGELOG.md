@@ -385,6 +385,8 @@
 * aarch64: fix a random crash when several threads link the same function
 * Fix building on Ubuntu 22.04, and support the version of swscale it has
   (libswscale5)
+* Fix compiler warnings on Ubuntu 22.04, and log failures to truncate savefiles
+  or to send joystick events
 
 ## [1.4.8] - 2026-05-14
 ### Added

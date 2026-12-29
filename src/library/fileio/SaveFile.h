@@ -36,9 +36,9 @@ public:
 
     std::string filename;
 
-    FILE* stream;
+    FILE* stream = nullptr;
 
-    int fd;
+    int fd = 0;
 
     bool removed = false;
     bool closed = true;

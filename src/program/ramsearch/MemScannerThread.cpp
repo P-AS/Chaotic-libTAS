@@ -105,7 +105,7 @@ void MemScannerThread::first_region_scan()
                 return;
             }
             new_memory_size += page_size;
-            processed_memory_size += page_size;
+            processed_memory_size = processed_memory_size + page_size;
             
             if (memscanner.is_stopped) {
                 finished = true;
@@ -158,7 +158,7 @@ void MemScannerThread::first_address_scan()
         uint8_t chunk[MAX_PAGE_SIZE+MAX_TYPE_SIZE]; // extra size for unaligned search
         
         for (uintptr_t ca = cur_beg_addr; ca < cur_end_addr; ca += page_size) {
-            processed_memory_size += page_size;
+            processed_memory_size = processed_memory_size + page_size;
 
             /* Compute how much extra data we need to read to account for unaligned
              * search, which does not apply for the end of the region */
@@ -264,7 +264,7 @@ void MemScannerThread::next_scan_from_region()
                 chunk_size_with_extra = chunk_size;
             }
             
-            processed_memory_size += chunk_size;
+            processed_memory_size = processed_memory_size + chunk_size;
 
             if (memscanner.compare_type == CompareType::Previous) {
                 /* We need to seek each time, because we may need to read data
@@ -432,7 +432,7 @@ void MemScannerThread::next_scan_from_address()
                     break;
             }
             
-            processed_memory_size += (addr_cur_index-addr_beg_index)*memscanner.value_type_size;
+            processed_memory_size = processed_memory_size + (addr_cur_index-addr_beg_index)*memscanner.value_type_size;
 
             int readValues;
 

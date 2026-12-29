@@ -44,9 +44,10 @@
 
 #define RETURN_SYMBOL_DETAILED(FUNC_STR, NEW_FUNC) \
     if (!strcmp(reinterpret_cast<const char*>(symbol), FUNC_STR)) { \
-        if (NEW_FUNC) { \
-            LOG(LL_DEBUG, LCF_OGL,"  return my symbol %p, real function in %p", reinterpret_cast<void*>(NEW_FUNC), real_pointer); \
-            return reinterpret_cast<void*>(NEW_FUNC); \
+        void* my_symbol = reinterpret_cast<void*>(NEW_FUNC); \
+        if (my_symbol) { \
+            LOG(LL_DEBUG, LCF_OGL,"  return my symbol %p, real function in %p", my_symbol, real_pointer); \
+            return my_symbol; \
         } \
         return real_pointer; \
     }

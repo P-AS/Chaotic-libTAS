@@ -104,8 +104,10 @@ void write_evdev(struct input_event ev, int evnum)
     int pipeSize;
     NATIVECALL(MYASSERT(ioctl(evdevfds[evnum].first.first, FIONREAD, &pipeSize) == 0));
 
-    if (pipeSize < static_cast<int>(64*sizeof(ev)))
-        write(evdevfds[evnum].first.second, &ev, sizeof(ev));
+    if (pipeSize < static_cast<int>(64*sizeof(ev))) {
+        if (write(evdevfds[evnum].first.second, &ev, sizeof(ev)) != static_cast<ssize_t>(sizeof(ev)))
+            LOG(LL_WARN, LCF_JOYSTICK, "could not write evdev event");
+    }
     else {
         LOG(LL_WARN, LCF_JOYSTICK, "did not write evdev event, too many already.");
     }
