@@ -22,6 +22,8 @@
 #include "Context.h"
 #include "config.h"
 #include "../shared/version.h"
+#define VK_NO_PROTOTYPES
+#include "../external/vulkan_core.h"
 
 #include <QtCore/QStringList>
 #include <QtCore/QSysInfo>
@@ -29,6 +31,9 @@
 #include <QtGui/QClipboard>
 #include <QtGui/QFont>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QOffscreenSurface>
+#include <QtGui/QOpenGLContext>
+#include <QtGui/QOpenGLFunctions>
 #include <QtGui/QPainter>
 #include <QtGui/QPixmap>
 #include <QtSvg/QSvgRenderer>
@@ -38,10 +43,76 @@
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QVBoxLayout>
 
+#include <dlfcn.h>
 #include <filesystem>
 #include <system_error>
+#include <vector>
 
 static const int LOGO_HEIGHT = 128;
+
+/* Name of the OpenGL driver and GPU, or an empty string */
+static QString openGLRenderer()
+{
+    QOffscreenSurface surface;
+    surface.create();
+    QOpenGLContext gl;
+    if (!gl.create() || !gl.makeCurrent(&surface))
+        return QString();
+
+    const GLubyte* name = gl.functions()->glGetString(GL_RENDERER);
+    const QString renderer = QString::fromUtf8(reinterpret_cast<const char*>(name));
+    gl.doneCurrent();
+    return renderer;
+}
+
+/* Names of all Vulkan devices. The Vulkan library is loaded here because it
+ * may not be installed */
+static QStringList vulkanRenderers()
+{
+    QStringList renderers;
+
+#ifdef __APPLE__
+    void* library = dlopen("libvulkan.1.dylib", RTLD_NOW | RTLD_LOCAL);
+#else
+    void* library = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
+#endif
+    if (!library)
+        return renderers;
+
+    auto getProcAddr = reinterpret_cast<PFN_vkGetInstanceProcAddr>(dlsym(library, "vkGetInstanceProcAddr"));
+    auto createInstance = getProcAddr ? reinterpret_cast<PFN_vkCreateInstance>(getProcAddr(VK_NULL_HANDLE, "vkCreateInstance")) : nullptr;
+
+    VkApplicationInfo appInfo = {};
+    appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+    appInfo.pApplicationName = "libTAS";
+    appInfo.apiVersion = VK_API_VERSION_1_0;
+    VkInstanceCreateInfo createInfo = {};
+    createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+    createInfo.pApplicationInfo = &appInfo;
+
+    VkInstance instance = VK_NULL_HANDLE;
+    if (createInstance && createInstance(&createInfo, nullptr, &instance) == VK_SUCCESS) {
+        auto enumerateDevices = reinterpret_cast<PFN_vkEnumeratePhysicalDevices>(getProcAddr(instance, "vkEnumeratePhysicalDevices"));
+        auto getProperties = reinterpret_cast<PFN_vkGetPhysicalDeviceProperties>(getProcAddr(instance, "vkGetPhysicalDeviceProperties"));
+        auto destroyInstance = reinterpret_cast<PFN_vkDestroyInstance>(getProcAddr(instance, "vkDestroyInstance"));
+
+        uint32_t count = 0;
+        if (enumerateDevices(instance, &count, nullptr) == VK_SUCCESS && count > 0) {
+            std::vector<VkPhysicalDevice> devices(count);
+            if (enumerateDevices(instance, &count, devices.data()) >= VK_SUCCESS) {
+                for (uint32_t i = 0; i < count; i++) {
+                    VkPhysicalDeviceProperties properties;
+                    getProperties(devices[i], &properties);
+                    renderers << QString::fromUtf8(properties.deviceName);
+                }
+            }
+        }
+        destroyInstance(instance, nullptr);
+    }
+
+    dlclose(library);
+    return renderers;
+}
 
 AboutWindow::AboutWindow(Context* c, QWidget *parent) : QDialog(parent), context(c)
 {
@@ -78,7 +149,7 @@ AboutWindow::AboutWindow(Context* c, QWidget *parent) : QDialog(parent), context
         valueLabel->setTextFormat(Qt::PlainText);
         valueLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
         infoLayout->addRow(line.first + ":", valueLabel);
-        copiedLines << line.first + ": " + line.second;
+        copiedLines << line.first + ": " + QString(line.second).replace('\n', ", ");
     }
 
     QDialogButtonBox* buttonBox = new QDialogButtonBox(QDialogButtonBox::Close);
@@ -140,9 +211,25 @@ QList<QPair<QString, QString>> AboutWindow::buildInfo() const
 
     if (qEnvironmentVariableIsSet("APPIMAGE"))
         info.append({tr("Package"), "AppImage"});
-    info.append({tr("System"), QSysInfo::prettyProductName()});
+    info.append({tr("System Distribution"), QSysInfo::prettyProductName()});
     info.append({tr("Kernel"), QSysInfo::kernelType() + " " + QSysInfo::kernelVersion()});
     info.append({tr("Display"), QGuiApplication::platformName()});
+
+    /* The Anylinux AppImage has its own OpenGL drivers and no Vulkan, while
+     * games use the drivers of the system */
+    const bool bundledDrivers = qEnvironmentVariableIsSet("SHARUN_DIR");
+
+    QString openGL = openGLRenderer();
+    if (openGL.isEmpty())
+        openGL = tr("not available");
+    else if (bundledDrivers)
+        openGL += tr(" (driver of the AppImage)");
+    info.append({tr("OpenGL renderer"), openGL});
+
+    QString vulkan = vulkanRenderers().join('\n');
+    if (vulkan.isEmpty())
+        vulkan = bundledDrivers ? tr("unknown, not included in the AppImage") : tr("not available");
+    info.append({tr("Vulkan renderer"), vulkan});
 
     return info;
 }
