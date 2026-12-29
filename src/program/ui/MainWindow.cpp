@@ -785,6 +785,11 @@ void MainWindow::createInputMenu()
     mouseModeAction->setCheckable(true);
 
     inputMenu->addAction(tr("Joystick inputs..."), this, [this] { windowManager->showControllerTabWindow(); });
+
+    /* Help Menu */
+    QMenu *helpMenu = menuBar()->addMenu(tr("Help"));
+
+    helpMenu->addAction(tr("About libTAS..."), this, [this] { windowManager->showAboutWindow(); });
 }
 
 void MainWindow::showInputEditorWindow()

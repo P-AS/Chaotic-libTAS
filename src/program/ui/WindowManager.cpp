@@ -40,6 +40,7 @@
 #include "LuaConsoleWindow.h"
 #include "MovieSettingsWindow.h"
 #include "McpWindow.h"
+#include "AboutWindow.h"
 #include "settings/SettingsWindow.h"
 
 #include "GameEvents.h"
@@ -220,6 +221,15 @@ McpWindow *WindowManager::mcpWindow()
     return mcpWindow_;
 }
 
+AboutWindow *WindowManager::aboutWindow()
+{
+    if (!aboutWindow_) {
+        aboutWindow_ = new AboutWindow(context, owner);
+    }
+
+    return aboutWindow_;
+}
+
 void WindowManager::showWindow(QWidget *window)
 {
     window->show();
@@ -335,6 +345,11 @@ void WindowManager::showControllerTabWindow()
 void WindowManager::showMcpWindow()
 {
     showWindow(mcpWindow());
+}
+
+void WindowManager::showAboutWindow()
+{
+    showWindow(aboutWindow());
 }
 
 /* The model of the Lua console must be told about the changes of the list */

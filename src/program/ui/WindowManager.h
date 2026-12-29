@@ -42,6 +42,7 @@ class LuaConsoleWindow;
 class MovieSettingsWindow;
 class HexViewWindow;
 class McpWindow;
+class AboutWindow;
 
 class WindowManager {
 public:
@@ -69,6 +70,7 @@ public:
     void showInputWindow();
     void showControllerTabWindow();
     void showMcpWindow();
+    void showAboutWindow();
 
     void addLuaScript(const QString &path);
     void removeLuaScript(int row);
@@ -106,6 +108,7 @@ private:
     LuaConsoleWindow *luaConsoleWindow();
     MovieSettingsWindow *movieSettingsWindow();
     McpWindow *mcpWindow();
+    AboutWindow *aboutWindow();
 
     MainWindow *owner;
     Context *context;
@@ -126,6 +129,7 @@ private:
     MovieSettingsWindow *movieSettingsWindow_ = nullptr;
     HexViewWindow *hexViewWindow_ = nullptr;
     McpWindow *mcpWindow_ = nullptr;
+    AboutWindow *aboutWindow_ = nullptr;
 };
 
 #endif

@@ -7,9 +7,9 @@ else()
     find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core)
 endif()
 if(QT_VERSION_MAJOR EQUAL 5)
-    find_package(Qt5 5.6.0 REQUIRED COMPONENTS Core Widgets)
+    find_package(Qt5 5.6.0 REQUIRED COMPONENTS Core Svg Widgets)
 elseif(QT_VERSION_MAJOR EQUAL 6)
-    find_package(Qt6 REQUIRED COMPONENTS Core Widgets)
+    find_package(Qt6 REQUIRED COMPONENTS Core Svg Widgets)
 else()
     message(FATAL_ERROR "Unsupported Qt version ${QT_VERSION_MAJOR}, only 5 and 6 are supported")
 endif()
@@ -45,6 +45,7 @@ set(LIBTAS_PROGRAM_QT_HEADERS
     ramsearch/MemScanner.h
     ui/AnalogInputsModel.h
     ui/AnalogInputsWindow.h
+    ui/AboutWindow.h
     ui/AnnotationsWindow.h
     ui/ComboBoxItemDelegate.h
     ui/ControllerAxisWidget.h
@@ -159,6 +160,7 @@ set(LIBTAS_PROGRAM_SOURCES
     movie/MovieFileInputs.cpp
     ui/AnalogInputsModel.cpp
     ui/AnalogInputsWindow.cpp
+    ui/AboutWindow.cpp
     ui/AnnotationsWindow.cpp
     ui/ComboBoxItemDelegate.cpp
     ui/ControllerAxisWidget.cpp
@@ -250,13 +252,13 @@ set(LIBTAS_PROGRAM_SOURCES
 
 #### Target ####
 
-add_executable(libTAS ${LIBTAS_PROGRAM_SOURCES} ${LIBTAS_PROGRAM_QT_HEADERS})
+add_executable(libTAS ${LIBTAS_PROGRAM_SOURCES} ${LIBTAS_PROGRAM_QT_HEADERS} ui/resources.qrc)
 
 # Qt requires the program to be position independent, otherwise signals are
 # not found when Qt is linked with -Bsymbolic-functions (as in Ubuntu)
 include(CheckPIESupported)
 check_pie_supported()
-set_target_properties(libTAS PROPERTIES AUTOMOC ON POSITION_INDEPENDENT_CODE ON)
+set_target_properties(libTAS PROPERTIES AUTOMOC ON AUTORCC ON POSITION_INDEPENDENT_CODE ON)
 
 target_compile_options(libTAS PRIVATE -fno-stack-protector -Wno-float-equal)
 
@@ -317,6 +319,7 @@ endif()
 
 target_link_libraries(libTAS PRIVATE
     Qt${QT_VERSION_MAJOR}::Core
+    Qt${QT_VERSION_MAJOR}::Svg
     Qt${QT_VERSION_MAJOR}::Widgets
     PkgConfig::LIBLUA
     PkgConfig::XCB

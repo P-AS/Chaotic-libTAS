@@ -30,6 +30,7 @@ pacman -Syu --noconfirm --needed \
 	lua54 \
 	lxqt-qtplugin \
 	qt6-base \
+	qt6-svg \
 	qt6ct \
 	wayland \
 	wayland-protocols \
