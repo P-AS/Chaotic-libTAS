@@ -37,6 +37,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends devscripts equivs fakeroot file librsvg2-bin wget qt6-wayland
           sudo mk-build-deps --install --remove --tool "apt-get --yes --no-install-recommends" debian/control
+          # linuxdeploy bundles the svg plugins, which are in the libqt6svg6
+          # package on older versions of Ubuntu
+          if apt-cache show qt6-svg-plugins >/dev/null 2>&1; then
+            sudo apt-get install --yes --no-install-recommends qt6-svg-plugins
+          fi
 
       - name: Install 32-bit build dependencies
         if: matrix.arch == 'x86_64'
