@@ -1360,9 +1360,16 @@ static size_t writeAnArea(SaveStateSaving &state, Area &area, int spmfd, Pagemap
 
     if (area.flags & Area::AREA_SHARED) {
         /* If the file is a memfd, we should have detected the underlying fd
-         * already. */
-        shared_fd = area.fd;
-        
+         * already. Open it again, because seeking into the fd of the game
+         * would change its offset. */
+        if (area.fd != -1) {
+            char fd_path[32];
+            snprintf(fd_path, sizeof(fd_path), "/proc/self/fd/%d", area.fd);
+            shared_fd = open(fd_path, O_RDONLY);
+            if (shared_fd == -1)
+                shared_fd = area.fd;
+        }
+
         /* If not, try first to open the file */
         if (shared_fd == -1)
             shared_fd = open(area.name, O_RDONLY);
