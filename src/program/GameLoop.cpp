@@ -117,8 +117,7 @@ void GameLoop::start()
     {
         bool exitMsg = startFrameMessages();
         if (exitMsg) {
-            loopExit();
-            return;
+            return loopExit();
         }
 
         emit uiChanged();
@@ -134,16 +133,14 @@ void GameLoop::start()
             movie.applyAutoHoldFire();
 
         /* We are at a frame boundary */
-        /* If we did not yet receive the game window id, just make the game running */
         bool endInnerLoop = false;
-        if (context->game_window ) do {
+        do {
 
             /* Check if game is still running */
             int ret = waitpid(fork_pid, nullptr, WNOHANG);
             if (ret == fork_pid) {
                 emit alertToShow(QString("Game was closed"));
-                loopExit();
-                return;
+                return loopExit();
             }
 
             int eventFlag = 0;
@@ -160,7 +157,7 @@ void GameLoop::start()
 
             updatePointerCapture();
 
-            endInnerLoop = context->config.sc.running ||
+            endInnerLoop = context->game_window == 0 || context->config.sc.running ||
                 (eventFlag & GameEvents::RETURN_FLAG_ADVANCE) ||
                 (context->status == Context::QUITTING);
 
@@ -168,9 +165,6 @@ void GameLoop::start()
                 sleepSendPreview();
             }
         } while (!endInnerLoop);
-        else {
-            tasks.run();
-        }
 
         AllInputs ai;
 #ifdef __linux__
@@ -382,8 +376,7 @@ void GameLoop::initProcessMessages()
     /* Connect to the socket between the program and the game */
     bool inited = initSocketProgram(fork_pid);
     if (!inited) {
-        loopExit();
-        return;
+        return loopExit();
     }
 
     /* Receive informations from the game */
@@ -416,8 +409,7 @@ void GameLoop::initProcessMessages()
 
             default:
                 // ui_print("Message init: unknown message\n");
-                loopExit();
-                return;
+                return loopExit();
         }
         message = receiveMessage();
     }
@@ -1120,7 +1112,7 @@ void GameLoop::loopExit()
     emit sharedConfigChanged();
 
     /* wait on the game process to terminate */
-    wait(nullptr);
+    waitpid(fork_pid, nullptr, 0);
 
     context->status = Context::INACTIVE;
     emit statusChanged(Context::INACTIVE);

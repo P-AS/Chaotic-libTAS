@@ -699,7 +699,7 @@ void MainWindow::createMovieMenu()
 
     movieMenu->addSeparator();
 
-    annotateMovieAction = movieMenu->addAction(tr("Annotations..."), this, [this] { windowManager->showAnnotationsWindow(); });
+    annotateMovieAction = movieMenu->addAction(tr("Annotations..."), this, [this] { windowManager->showAnnotationsWindow(); }, QKeySequence("Alt+A"));
     annotateMovieAction->setEnabled(false);
 
     movieMenu->addSeparator();
@@ -713,14 +713,14 @@ void MainWindow::createMovieMenu()
     autoRestartAction->setToolTip("When checked, the game will automatically restart if closed, except when using the Stop button");
     disabledActionsOnStart.append(autoRestartAction);
 
-    movieMenu->addAction(tr("Input Editor..."), this, [this] { windowManager->showInputEditorWindow(); });
+    movieMenu->addAction(tr("Input Editor..."), this, [this] { windowManager->showInputEditorWindow(); }, QKeySequence("Alt+I"));
 }
 
 void MainWindow::createToolsMenu()
 {
     /* Tools Menu */
     QMenu *toolsMenu = menuBar()->addMenu(tr("Tools"));
-    configEncodeAction = toolsMenu->addAction(tr("Configure encode..."), this, [this] { windowManager->showEncodeWindow(); });
+    configEncodeAction = toolsMenu->addAction(tr("Configure encode..."), this, [this] { windowManager->showEncodeWindow(); }, QKeySequence("Alt+E"));
     toggleEncodeAction = toolsMenu->addAction(tr("Start encode"), this, &MainWindow::slotToggleEncode);
     screenshotAction = toolsMenu->addAction(tr("Screenshot..."), this, &MainWindow::slotScreenshot);
 
@@ -751,13 +751,13 @@ void MainWindow::createToolsMenu()
 
     toolsMenu->addSeparator();
 
-    toolsMenu->addAction(tr("Ram Search..."), this, [this] { windowManager->showRamSearchWindow(); });
-    toolsMenu->addAction(tr("Ram Watch..."), this, [this] { windowManager->showRamWatchWindow(); });
-    toolsMenu->addAction(tr("Hex Edit..."), this, [this] { windowManager->showHexViewWindow(); });
+    toolsMenu->addAction(tr("Ram Search..."), this, [this] { windowManager->showRamSearchWindow(); }, QKeySequence("Alt+S"));
+    toolsMenu->addAction(tr("Ram Watch..."), this, [this] { windowManager->showRamWatchWindow(); }, QKeySequence("Alt+W"));
+    toolsMenu->addAction(tr("Hex Edit..."), this, [this] { windowManager->showHexViewWindow(); }, QKeySequence("Alt+H"));
 
     toolsMenu->addSeparator();
 
-    toolsMenu->addAction(tr("Lua Console..."), this, [this] { windowManager->showLuaConsoleWindow(); });
+    toolsMenu->addAction(tr("Lua Console..."), this, [this] { windowManager->showLuaConsoleWindow(); }, QKeySequence("Alt+L"));
 
     toolsMenu->addSeparator();
 
@@ -850,6 +850,9 @@ void MainWindow::updateStatus(int status)
     switch (status) {
 
         case Context::INACTIVE:
+            if (!context->interactive)
+                close();
+
             for (QWidget* w : disabledWidgetsOnStart) {
                 if (!w->actions().empty())
                     for (QAction* a : w->actions())
@@ -890,15 +893,6 @@ void MainWindow::updateStatus(int status)
             stopButton->setEnabled(false);
 
             updateMovieParams();
-
-            /* Exit the program when the game has exited in non-interactive
-             * mode. The game thread has finished its exit procedure (which
-             * saved the movie), so we can wait for it and quit from here. */
-            if (!context->interactive) {
-                if (game_thread.joinable())
-                    game_thread.join();
-                QApplication::quit();
-            }
             break;
 
         case Context::STARTING:
@@ -1486,6 +1480,12 @@ void MainWindow::applyLaunchTimeSettings()
 bool MainWindow::confirmDownloadsAllowed()
 {
     if (context->config.allow_downloads != -1) {
+        return true;
+    }
+
+    /* Nothing can be asked in non-interactive mode, so nothing is downloaded.
+     * The setting is left unset, to ask in the next interactive run */
+    if (!context->interactive) {
         return true;
     }
 

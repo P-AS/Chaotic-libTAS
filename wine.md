@@ -1056,8 +1056,9 @@ lines of the main thread between runs, ignoring addresses, thread ids, the
   Not Wine specific.
 - Recreating a thread that exited after the savestate uses `clone3()` with
   `set_tid`, which requires the `CAP_CHECKPOINT_RESTORE` capability. Without
-  it, we fall back to `clone()`, whose x86_64 wrapper used the aarch64 syscall
-  number (220, `semtimedop` on x86_64) (`af25c80a`). Not Wine specific.
+  it, upstream's detection at startup makes us use glibc `clone()`. This replaced
+  our own fallback at load time (`af25c80a`) when upstream was merged in January
+  2027. Not Wine specific.
 - **Wine threads cannot be recreated**: they also live in wineserver, which
   forgets them when they exit, and their request pipes are closed. A recreated
   thread fails with `wine client error:<tid>: write: Bad file descriptor` and
@@ -1206,7 +1207,8 @@ the game config, not in the movie.
 - When the log goes to a file, it must be opened with `O_APPEND`: loading a
   state restores the file offset of stderr, and later lines overwrote the
   middle of the file, which looked like the game had stopped right after the
-  load (`LogOutput`, fixed on `next`).
+  load (`LogOutput`, fixed on `next`). Upstream now also stops saving the offset
+  of file descriptors 0 to 2, and we keep `O_APPEND` as well.
 - Check that the running build has the fixes you expect: a libTAS UI started
   before a rebuild keeps its old binary, and the game loads `libtas.so` as it
   was when the game was started. Compare the build time with the commit times.

@@ -37,6 +37,8 @@
 #include <QtWidgets/QSplitter>
 #include <QtWidgets/QHeaderView>
 
+#include <QShortcut>
+
 InputEditorWindow::InputEditorWindow(Context* c, MovieFile *movie, QWidget *parent) : QMainWindow(parent), context(c), movie(movie)
 {
     setWindowTitle("Input Editor");
@@ -58,6 +60,8 @@ InputEditorWindow::InputEditorWindow(Context* c, MovieFile *movie, QWidget *pare
     /* Keep both marker columns visible */
     markerView->setMinimumWidth(markerView->horizontalHeader()->sectionSize(0) +
         markerView->fontMetrics().averageCharWidth() * 16);
+
+    new QShortcut(QKeySequence::Close, this, this, &QWidget::close);
 
     markerBox = new QGroupBox(tr("Markers"));
     QVBoxLayout* markerLayout = new QVBoxLayout;

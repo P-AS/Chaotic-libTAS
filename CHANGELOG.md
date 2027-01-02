@@ -105,6 +105,12 @@
   they are based on and their date, also shown in the title and About window
 * Add a socket to control libTAS from an external script, enabled with the
   LIBTAS_CONTROL_SOCKET environment variable (#2)
+* Add quiet mode
+* Add unit tests
+* Merge the latest changes of upstream libTAS, whose solutions replace the ones
+  of this fork where both fixed the same problem
+* Unit tests can be built with the LIBTAS_BUILD_TESTS CMake option and run
+  with ctest
 
 ### Changed
 
@@ -179,6 +185,11 @@
   chaotic-libtas and chaotic-libtas32, and the settings are in
   ~/.config/Chaotic-libTAS. The first run offers to copy the settings and data
   of libTAS, and to move its Proton prefixes
+* Use real structs for SDL_GameController and SDL_Joystick (#766)
+* Remove the -t (--test-mode) and -N command-line options, following upstream:
+  use -n -s prevent_savefiles=false instead
+* The lavapipe Vulkan driver is only selected by name, so Vulkan loaders older
+  than 1.3.234 no longer use it with software rendering
 
 ### Fixed
 
@@ -411,6 +422,11 @@
 * aarch64: fix the debug build, and a compiler warning in the signature search
 * Fix the x86_64 deb package and AppImage of the automated builds needing a
   processor with AVX2
+* Cleanly exit libTAS in non-interactive mode
+* Detect and handle cloning when CAP_CHECKPOINT_RESTORE is not set
+* Don't ask to download old libraries in non-interactive mode
+* aarch64: fix a crash when loading a state has to recreate a thread, without
+  CAP_CHECKPOINT_RESTORE
 
 ## [1.4.8] - 2026-05-14
 ### Added

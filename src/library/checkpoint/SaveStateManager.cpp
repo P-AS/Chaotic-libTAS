@@ -218,15 +218,20 @@ void SaveStateManager::init()
         GlobalNative gn;
 #if defined(__x86_64__) || defined(__aarch64__)
         /* Detect if clone3 with set tid is supported.
-        * Taken from criu <https://criu.org/> source code */
+        * Idea from criu <https://criu.org/> source code */
         struct clone_args args = {};
-        args.set_tid = -1;
+        pid_t tids[1] = {1}; // Choosing a pid that we are sure it is already taken
+        args.set_tid = reinterpret_cast<uintptr_t>(tids);
+        args.set_tid_size = 1;
+        args.flags = CLONE_VM | CLONE_FS | CLONE_FILES | CLONE_SYSVSEM |
+            CLONE_SIGHAND | CLONE_THREAD;
+
         /*
         * On a system without clone3() this will return ENOSYS.
-        * On a system with clone3() but without set_tid this
-        * will return E2BIG.
-        * On a system with clone3() and set_tid it will return
-        * EINVAL.
+        * On a system with clone3() but without set_tid this will return E2BIG.
+        * On a system with clone3() and set_tid, but without CAP_CHECKPOINT_RESTORE, 
+        *   this will return EPERM.
+        * On a system with clone3(), set_tid and CAP_CHECKPOINT_RESTORE, this will return EEXIST.
         */
         pid_t pid = syscall(__NR_clone3, &args, sizeof(args));
 
@@ -234,11 +239,12 @@ void SaveStateManager::init()
             std::cerr << "Unexpected success: clone3() returned " << pid << std::endl;
         }
 
-        if (errno == ENOSYS || errno == E2BIG)
+        if (errno == ENOSYS || errno == E2BIG || errno == EPERM) {
             has_clone3_set_tid = false;
+        }
 
-        else if (errno != EINVAL) {
-            std::cerr << "Unexpected error from clone3" << std::endl;
+        else if (errno != EEXIST) {
+            std::cerr << "Unexpected error from clone3: " << strerror(errno) << std::endl;
         }
         else {
             has_clone3_set_tid = true;
@@ -1001,10 +1007,7 @@ void SaveStateManager::createNewThreads()
             /* Thread was not found, create one */
             LOG(LL_DEBUG, LCF_CHECKPOINT | LCF_THREAD, "Recreate thread %llx (%d) ", thread->pthread_id, thread->translated_tid);
 
-            bool created = false;
-
             if (has_clone3_set_tid) {
-                long clone3_flags = clone_flags;
                 struct clone_args cargs = {};
                 cargs.child_tid = reinterpret_cast<uintptr_t>(thread->ptid);
                 cargs.parent_tid = reinterpret_cast<uintptr_t>(thread->ptid);
@@ -1014,38 +1017,30 @@ void SaveStateManager::createNewThreads()
                 cargs.set_tid_size = 1;
 #if defined(__i386__)
                 cargs.tls = reinterpret_cast<uintptr_t>(&thread->tlsInfo.gdtentrytls[0]);
-                clone3_flags |= CLONE_SETTLS;
+                clone_flags |= CLONE_SETTLS;
 #elif defined(__x86_64__)
                 cargs.tls = reinterpret_cast<uintptr_t>(thread->tlsInfo.fs);
-                clone3_flags |= CLONE_SETTLS;
+                clone_flags |= CLONE_SETTLS;
 #elif defined(__aarch64__)
                 cargs.tls = thread->tlsInfo.tpidr_el0;
-                clone3_flags |= CLONE_SETTLS;
+                clone_flags |= CLONE_SETTLS;
 #endif
-                cargs.flags = clone3_flags;
+                cargs.flags = clone_flags;
                 cargs.exit_signal = 0;
                 
                 RUN_CLONE3_RESTORE_FN(returned_pid, cargs, sizeof(cargs), thread, startNewThread);
                 
                 if (returned_pid < 0) {
-                    /* Setting the tid requires the CAP_CHECKPOINT_RESTORE
-                     * capability, so use regular clone() from now on. The raw
-                     * syscall returns the error instead of setting errno. */
-                    LOG(LL_WARN, LCF_CHECKPOINT | LCF_THREAD, "Could not recreate thread %llx (%d) with the same tid: %s", thread->pthread_id, thread->translated_tid, strerror(-returned_pid));
-                    has_clone3_set_tid = false;
+                    LOG(LL_ERROR, LCF_CHECKPOINT | LCF_THREAD, "Could not recreate thread %llx (%d): %s", thread->pthread_id, thread->translated_tid, (errno == 0)?"None":strerror(errno));
                 }
-                else {
-                    if (returned_pid == 0) {
-                        /* This is for child process, but it is supposed to have called
-                        * startNewThread(), not returned here! */
-                        LOG(LL_ERROR, LCF_CHECKPOINT | LCF_THREAD, "New thread %d resume failed", thread->translated_tid);
-                    }
-                    thread->real_tid = returned_pid;
-                    created = true;
+                else if (returned_pid == 0) {
+                    /* This is for child process, but it is supposed to have called
+                    * startNewThread(), not returned here! */
+                    LOG(LL_ERROR, LCF_CHECKPOINT | LCF_THREAD, "New thread %d resume failed", thread->translated_tid);
                 }
+                thread->real_tid = returned_pid;
             }
-
-            if (!created) {
+            else {
                 /* Set last pid if possible */
                 if (fd != -1) {
                     char last_pid[16];
@@ -1059,7 +1054,7 @@ void SaveStateManager::createNewThreads()
                 RUN_CLONE_RESTORE_FN(returned_pid, clone_flags, reinterpret_cast<uintptr_t>(thread->saved_sp) - 128, thread->ptid, thread->ptid, thread, startNewThread);
 
                 if (returned_pid < 0) {
-                    LOG(LL_ERROR, LCF_CHECKPOINT | LCF_THREAD, "Could not recreate thread %llx (%d): returned %ld, %s", thread->pthread_id, thread->translated_tid, returned_pid, strerror(-returned_pid));
+                    LOG(LL_ERROR, LCF_CHECKPOINT | LCF_THREAD, "Could not recreate thread %llx (%d): %s", thread->pthread_id, thread->translated_tid, (errno == 0)?"None":strerror(errno));
                 }
             }
         }

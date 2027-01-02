@@ -134,7 +134,8 @@ void redirectStderr(const Context *context)
             redirectToNull();
         return;
     }
-    std::cout << "Logging to file: " << path << std::endl;
+    if (!context->quiet)
+        std::cout << "Logging to file: " << path << std::endl;
 
     if (!console) {
         dup2(log_fd, STDERR_FILENO);

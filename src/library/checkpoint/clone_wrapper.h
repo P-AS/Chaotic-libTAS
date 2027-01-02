@@ -21,42 +21,8 @@
 /* clang-format off */
 #define RUN_CLONE_RESTORE_FN(ret, clone_flags, new_sp, ptr_parent_tid, ptr_child_tid,   \
                 thread_args, clone_restore_fn)        \
-     asm volatile(                            \
-            "clone_emul:                \n"    \
-            "movq %2, %%rsi                \n"    \
-            "subq $16, %%rsi                \n"    \
-            "movq %6, %%rdi                \n"    \
-            "movq %%rdi, 8(%%rsi)            \n"    \
-            "movq %5, %%rdi                \n"    \
-            "movq %%rdi, 0(%%rsi)            \n"    \
-            "movq %1, %%rdi                \n"    \
-            "movq %3, %%rdx                \n"    \
-            "movq %4, %%r10                \n"    \
-            "movl $56, %%eax /* __NR_clone syscall */   \n"    \
-            "syscall                    \n"    \
-                                     \
-            "testq %%rax,%%rax                \n"    \
-            "jz thread_run                \n"    \
-                                     \
-            "movq %%rax, %0                \n"    \
-            "jmp clone_end                \n"    \
-                                     \
-            "thread_run:                \n"    \
-            "xorq %%rbp, %%rbp                \n"    \
-            "popq %%rax                \n"    \
-            "popq %%rdi                \n"    \
-            "callq *%%rax                \n"    \
-                                     \
-            "clone_end:                \n"    \
-            : "=r"(ret)                    \
-            : "g"(clone_flags),                \
-              "g"(new_sp),                    \
-              "g"(ptr_parent_tid),                \
-              "g"(ptr_child_tid),            \
-              "g"(clone_restore_fn),                \
-              "g"(thread_args)                \
-            : "rax", "rcx", "rdi", "rsi", "rdx", "r10", "r11", "memory")
-
+    ret = clone(clone_restore_fn, reinterpret_cast<void*>(new_sp), clone_flags, thread_args, ptr_parent_tid, \
+                NULL, ptr_child_tid)
 
 /* int clone3(struct clone_args *args, size_t size) */
 #define RUN_CLONE3_RESTORE_FN(ret, clone_args, size, args,        \
@@ -152,38 +118,10 @@
 
 #elif __aarch64__
 
-/* clang-format off */
 #define RUN_CLONE_RESTORE_FN(ret, clone_flags, new_sp, ptr_parent_tid, ptr_child_tid,   \
                 thread_args, clone_restore_fn)        \
-    asm volatile(                              \
-        "clone_emul:                     \n"    \
-        "and x1, x1, #~15                \n"    \
-        "sub x1, x1, #16                 \n"    \
-        "stp %5, %6, [x1]                \n"    \
-        "mov x0, %1                      \n"    \
-        "mov x2, %3                      \n"    \
-        "mov x4, %4                      \n"    \
-        "mov x8, #220 /* __NR_clone */   \n"    \
-        "svc #0                          \n"    \
-                                                \
-        "cbz x0, thread_run              \n"    \
-                                                \
-        "mov %0, x0                      \n"    \
-        "b   clone_end                   \n"    \
-                                                \
-        "thread_run:                     \n"    \
-        "ldp x1, x0, [sp]                \n"    \
-        "br  x1                          \n"    \
-                                                \
-        "clone_end:                      \n"    \
-        : "=r"(ret)                             \
-        : "r"(clone_flags),                     \
-          "r"(new_sp),                          \
-          "r"(ptr_parent_tid),                  \
-          "r"(ptr_child_tid),                   \
-          "r"(clone_restore_fn),                \
-          "r"(thread_args)                      \
-        : "x0", "x1", "x2", "x4", "x8", "memory")
+    ret = clone(clone_restore_fn, reinterpret_cast<void*>(new_sp), clone_flags, thread_args, ptr_parent_tid, \
+                NULL, ptr_child_tid)
 
 /*
  * Based on sysdeps/unix/sysv/linux/aarch64/clone.S

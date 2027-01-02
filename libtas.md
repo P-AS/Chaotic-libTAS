@@ -783,8 +783,10 @@ which bundles everything the program needs including glibc
 - Checked on aarch64 in an AlmaLinux 8 root: a game starts with `libtas.so`, the
   libc and libstdc++ of the system, and a deterministic time.
 
-To run a game in a fresh home with `-n` or `-t`, add `-s allow_downloads=0`,
-otherwise libTAS waits on the question about downloads, even if non-interactive.
+`-n` runs in a fresh home don't ask about downloads, and download nothing. Before
+the merge of upstream (January 2027) they waited on that question, so add
+`-s allow_downloads=0` when running an older build. The same merge removed `-t`
+(use `-n -s prevent_savefiles=false`).
 
 ## Installing alongside the original libTAS
 
@@ -811,6 +813,14 @@ Everything shared by the two programs has another name here:
 
 ## Testing and debugging
 
+- The unit tests of upstream (`tests/`) are built with
+  `-DLIBTAS_BUILD_TESTS=ON` and run with `ctest` in the build directory. Each one
+  is a small SDL2 program run by libTAS with a Lua script, and its output is
+  compared with `tests/outputs/`. They need an X server. The script deletes each
+  test program after running it, so build again before running `ctest` again.
+- Recreating an exited thread without `CAP_CHECKPOINT_RESTORE` uses `clone()`.
+  The aarch64 wrapper in assembly never set the new stack and crashed; it now
+  calls glibc `clone()` as on x86_64. The test `thread_restore` covers it.
 - To test `mouse_outside_source`, run libTAS in absolute mouse mode and log
   `input.getMouseCoords()` from Lua while moving the pointer. A compositor can be nested in
   the private niri (`cosmic-comp`), or use its own input: `kwin_wayland --virtual
@@ -861,11 +871,10 @@ Everything shared by the two programs has another name here:
   `bool` from 3905f3b8 on, for SDL3 aliases). An SDL3 function cannot be an alias
   of a `SDL_bool` function without a compiler warning, so it wraps it instead.
   Fixed in 62e2f6cd.
-- Opening an SDL game controller doesn't set `joyids`, unlike real SDL which
-  opens its joystick. The joystick hooks accept it through
-  `mySDL_GameControllerIsOpen()`. Setting `joyids` would be closer to real SDL,
-  but would add `SDL_JOY*` events and could desync existing movies, so these
-  events are still not generated.
+- Opening an SDL game controller opens its joystick, like real SDL (upstream's
+  solution, which replaced the one of this fork when it was merged in January
+  2027). So games now also get `SDL_JOY*` events for it, which may desync movies
+  made with a game controller before.
 - `utils/simplestsdl12game.c` (SDL 1.2), `utils/simplestgame.c` (SDL2) and
   `utils/simplestsdl3game.c` (SDL3) are minimal games: `gcc
   utils/simplestsdl3game.c -o utils/simplestsdl3game $(pkg-config --cflags --libs
@@ -967,6 +976,11 @@ Everything shared by the two programs has another name here:
 
 ## Open problems
 
+- The unit test `memfd_state` fails: loading a state restores the offset of a
+  memfd, but not its contents (only mapped memfds are saved). The test and the
+  code are upstream's.
+- SDL: since upstream's joystick structs, `SDL_JoystickClose(NULL)` and
+  `SDL_GameControllerGetJoystick(NULL)` crash (seen in the code, not run).
 - Reading the mouse outside of X11 windows on Wayland: see the section "Pointer
   position outside of X11 windows" for what is left (several monitors, rotated
   outputs, Weston, WSLg).

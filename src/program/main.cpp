@@ -102,7 +102,7 @@ static void print_usage(void)
     std::cout << "  -w, --write MOVIE       Record game inputs into the specified MOVIE file" << std::endl;
     std::cout << "  -l, --lua FILE          Start the specified FILE lua scripts (comma-separated list). Can be used several times" << std::endl;
     std::cout << "  -n, --non-interactive   Don't offer any interactive choice, so that it can run headless" << std::endl;
-    std::cout << "  -t, --test-mode         Enable test mode: disable 'prevent writing to disk' and enable non-interactive mode" << std::endl;
+    std::cout << "  -q, --quiet             Enable quiet mode" << std::endl;
     std::cout << "      --libtas-so-path    Path to libtas.so (equivalent to setting LIBTAS_SO_PATH)" << std::endl;
     std::cout << "      --libtas32-so-path  Path to libtas32.so (equivalent to setting LIBTAS32_SO_PATH)" << std::endl;
     std::cout << "  -i, --input-editor      Open Input Editor window at startup" << std::endl;
@@ -122,17 +122,6 @@ int main(int argc, char **argv)
     if (argc > 1 && std::string(argv[1]) == "--mcp-bridge")
         return McpBridge::run();
 
-#ifdef LIBTAS_NIGHTLY
-    std::cout << "Chaotic libTAS " << MAJORVERSION << "." << MINORVERSION << "." << PATCHVERSION << " nightly " << LIBTAS_NIGHTLY << std::endl;
-#endif
-#ifdef LIBTAS_INTERIM_COMMIT
-    std::cout << "Interim commit " << LIBTAS_INTERIM_COMMIT;
-#ifdef LIBTAS_INTERIM_DATE
-    std::cout << " built on " << LIBTAS_INTERIM_DATE;
-#endif
-    std::cout << std::endl;
-#endif
-
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     qRegisterMetaTypeStreamOperators<HotKey>("HotKey");
     qRegisterMetaTypeStreamOperators<SingleInput>("SingleInput");
@@ -150,7 +139,6 @@ int main(int argc, char **argv)
     std::filesystem::path moviefile;
     std::filesystem::path dumpfile;
     std::vector<std::filesystem::path> luafiles;
-    bool test_mode = false;
     int recordingmode = SharedConfig::RECORDING_WRITE;
     std::vector<std::pair<std::string,std::string>> pending_cli_settings;
 
@@ -161,7 +149,7 @@ int main(int argc, char **argv)
         {"dump", required_argument, nullptr, 'd'},
         {"lua", required_argument, nullptr, 'l'},
         {"non-interactive", no_argument, nullptr, 'n'},
-        {"test-mode", no_argument, nullptr, 'N'},
+        {"quiet", no_argument, nullptr, 'q'},
         {"libtas-so-path", required_argument, nullptr, 'p'},
         {"libtas32-so-path", required_argument, nullptr, 'P'},
         {"help", no_argument, nullptr, 'h'},
@@ -180,7 +168,7 @@ int main(int argc, char **argv)
     bool mcpAllowChanges = false;
 
     // std::string libname;
-    while ((c = getopt_long (argc, argv, "+r:w:d:l:nthiLs:", long_options, &option_index)) != -1) {
+    while ((c = getopt_long (argc, argv, "+r:w:d:l:nqhiLs:", long_options, &option_index)) != -1) {
         switch (c) {
             case 'r':
             case 'w':
@@ -209,12 +197,8 @@ int main(int argc, char **argv)
             case 'n':
                 context.interactive = false;
                 break;
-            case 't':
-            case 'N':
-                /* Test mode: disable prevent_savefiles and enable non-interactive */
-                test_mode = true;
-                context.config.sc.prevent_savefiles = false;
-                context.interactive = false;
+            case 'q':
+                context.quiet = true;
                 break;
             case 'p':
                 context.libtaspath = std::filesystem::weakly_canonical(optarg);
@@ -271,6 +255,19 @@ int main(int argc, char **argv)
     for (int i = optind+2; i < argc; i++) {
         gameargsoverride += " ";
         gameargsoverride += argv[i];
+    }
+
+    if (!context.quiet) {
+#ifdef LIBTAS_NIGHTLY
+        std::cout << "Chaotic libTAS " << MAJORVERSION << "." << MINORVERSION << "." << PATCHVERSION << " nightly " << LIBTAS_NIGHTLY << std::endl;
+#endif
+#ifdef LIBTAS_INTERIM_COMMIT
+        std::cout << "Interim commit " << LIBTAS_INTERIM_COMMIT;
+#ifdef LIBTAS_INTERIM_DATE
+        std::cout << " built on " << LIBTAS_INTERIM_DATE;
+#endif
+        std::cout << std::endl;
+#endif
     }
 
 #ifdef __unix__
@@ -440,12 +437,6 @@ int main(int argc, char **argv)
         context.config.gameargs = gameargsoverride;
     }
 
-    /* Reapply test mode settings after config loading (to override config file settings) */
-    if (test_mode) {
-        context.config.sc.prevent_savefiles = false;
-        context.interactive = false;
-    }
-
     /* Overwrite the movie path if specified in commandline */
     if (! moviefile.empty()) {
         context.config.moviefile = moviefile;
@@ -525,7 +516,8 @@ int main(int argc, char **argv)
         }
 
         if (context.status != Context::INACTIVE) {
-            std::cout << "Game is not responding, killing it" << std::endl;
+            if (!context.quiet)
+                std::cout << "Game is not responding, killing it" << std::endl;
             /* The game didn't close. Kill it */
             kill(context.game_pid, SIGKILL);
         }
