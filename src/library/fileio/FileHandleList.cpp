@@ -249,6 +249,24 @@ static bool isMemfdMapped(const FileHandle &fh)
     return false;
 }
 
+/* Is the memfd a savefile? Compare the files and not the file descriptors,
+ * because the game may have duplicated the one of the savefile. */
+static bool isMemfdSaveFile(const FileHandle &fh)
+{
+    for (auto it = SaveFileList::begin(); it != SaveFileList::end(); it++) {
+        const int fd = (*it)->fd;
+
+        /* Closed and removed, or using our custom stream without a real fd */
+        if ((fd == 0) || (fd >= FIRST_SAVEFILE_STREAM_FD))
+            continue;
+
+        struct stat fd_stat;
+        if ((fstat(fd, &fd_stat) == 0) && (fd_stat.st_ino == fh.inode) && (fd_stat.st_dev == fh.device))
+            return true;
+    }
+    return false;
+}
+
 /* Copy the contents of a memfd that is only accessible from its file
  * descriptor. The copy is in the game memory, so it is part of the savestate. */
 static void saveMemfdContents(FileHandle &fh)
@@ -260,7 +278,7 @@ static void saveMemfdContents(FileHandle &fh)
         return;
 
     /* Savefiles are saved in their own areas */
-    if (SaveFileList::getSaveFile(fd))
+    if (isMemfdSaveFile(fh))
         return;
 
     /* Skip the ones that we could not write back. This is also how another

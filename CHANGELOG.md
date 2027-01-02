@@ -438,6 +438,8 @@
 * Fix saving a state changing the offset of memfds mapped by the game
 * Restore the contents and size of memfds that the game does not map when
   loading a state
+* Don't save the contents of a savefile twice in savestates when the game
+  duplicates its file descriptor
 
 ## [1.4.8] - 2026-05-14
 ### Added
