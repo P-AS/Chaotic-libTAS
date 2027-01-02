@@ -826,7 +826,7 @@ Everything shared by the two programs has another name here:
   is a small SDL2 program run by libTAS with a Lua script, and its output is
   compared with `tests/outputs/`. They need an X server. The script deletes each
   test program after running it, so build again before running `ctest` again.
-  The CI runs them on x86_64 and aarch64, without `memfd_state`.
+  The CI runs them on x86_64 and aarch64.
 - Recreating an exited thread without `CAP_CHECKPOINT_RESTORE` uses `clone()`.
   The aarch64 wrapper in assembly never set the new stack and crashed; it now
   calls glibc `clone()` as on x86_64. The test `thread_restore` covers it.

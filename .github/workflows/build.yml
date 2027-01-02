@@ -210,10 +210,8 @@ jobs:
           cmake -S . -B build -DLIBTAS_BUILD_TESTS=ON
           cmake --build build -j$(nproc)
 
-      # memfd_state is skipped, as the contents of a memfd are not restored yet
-      # (see libtas.md)
       - name: Run the unit tests
-        run: xvfb-run -a ctest --test-dir build --output-on-failure -E '^memfd_state$'
+        run: xvfb-run -a ctest --test-dir build --output-on-failure
 
   # The library loaded in games uses the glibc of the system, so the one of the
   # Anylinux AppImage is built on an old distribution

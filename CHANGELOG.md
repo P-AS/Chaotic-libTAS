@@ -194,6 +194,7 @@
 * Agents: run programs with windows in a persistent rootful Xwayland window
 * Agents: upstream takes precedence over this fork when merging
 * Agents: make separate commits, one per topic
+* CI: also run the memfd_state unit test, which now passes
 
 ### Fixed
 
