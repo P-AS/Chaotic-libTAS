@@ -50,6 +50,9 @@ void updateAllFiles();
 void trackAllFiles();
 void trackFile(FileHandle &fh);
 
+/* Write back the contents of memfds if `restore` is set, and free the copies */
+void recoverMemfdContents(bool restore);
+
 /* Recover the offset of all tracked files */
 void recoverFileOffsets();
 

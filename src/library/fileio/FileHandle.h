@@ -38,14 +38,14 @@ struct FileHandle {
         FILE_SPECIAL,
     };
 
-        FileHandle() : fds{-1, -1}, fileName(nullptr), device(0), inode(0), pipeContents(nullptr) {}
+        FileHandle() : fds{-1, -1}, fileName(nullptr), device(0), inode(0), pipeContents(nullptr), memfdContents(nullptr) {}
     FileHandle(const char *file, int fd, int t)
         : type(t), fds{fd, -1}, fileName(::strdup(file)), fileOffset(-1),
-                    size(-1), device(0), inode(0), pipeContents(nullptr) {}
+                    size(-1), device(0), inode(0), pipeContents(nullptr), memfdContents(nullptr) {}
     FileHandle(const char *file, int fds[2])
         : type(FileHandle::FILE_PIPE), fds{fds[0], fds[1]}, fileName(::strdup(file)), fileOffset(-1),
-                    size(-1), device(0), inode(0), pipeContents(nullptr) {}
-    ~FileHandle() { std::free(fileName); std::free(pipeContents); }
+                    size(-1), device(0), inode(0), pipeContents(nullptr), memfdContents(nullptr) {}
+    ~FileHandle() { std::free(fileName); std::free(pipeContents); std::free(memfdContents); }
     bool needsTracking() const
     {
         return (fds[0] > 2) && ((type == FileHandle::FILE_REGULAR) || (type == FileHandle::FILE_MEMFD));
@@ -89,6 +89,9 @@ struct FileHandle {
 
     /* Saved contents of the pipe */
     char *pipeContents;
+
+    /* Saved contents of the memfd, if it is not saved by other means */
+    char *memfdContents;
 };
 
 }

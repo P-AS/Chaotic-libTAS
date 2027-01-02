@@ -33,6 +33,9 @@
 #include "inputs/jsdev.h"
 #endif
 
+#include <algorithm> // std::min, std::all_of
+#include <cerrno>
+#include <cstdint>
 #include <cstdlib>
 #include <forward_list>
 #include <mutex>
@@ -44,6 +47,10 @@
 #include <sys/sysmacros.h>
 #ifdef __linux__
 #include <sys/syscall.h>
+#include <sys/vfs.h> // fstatfs
+#include <linux/magic.h> // HUGETLBFS_MAGIC
+#include "checkpoint/MemArea.h"
+#include "checkpoint/ProcSelfMaps.h"
 #endif
 
 namespace libtas {
@@ -226,6 +233,152 @@ void updateAllFiles()
     closedir(dir);
 }
 
+#ifdef __linux__
+/* Is the whole memfd mapped as shared? If so, its contents are saved and
+ * restored with the memory of the game. */
+static bool isMemfdMapped(const FileHandle &fh)
+{
+    ProcSelfMaps maps;
+    Area area;
+    while (maps.getNextArea(&area)) {
+        if ((area.flags & Area::AREA_MEMFD) && (area.flags & Area::AREA_SHARED) &&
+            (area.inodenum == fh.inode) && (makedev(area.devmajor, area.devminor) == fh.device) &&
+            (area.offset == 0) && (static_cast<off_t>(area.size) >= fh.size))
+            return true;
+    }
+    return false;
+}
+
+/* Copy the contents of a memfd that is only accessible from its file
+ * descriptor. The copy is in the game memory, so it is part of the savestate. */
+static void saveMemfdContents(FileHandle &fh)
+{
+    const int fd = fh.fds[0];
+
+    /* An empty memfd has no contents, but its size is still recovered */
+    if (fh.size < 0)
+        return;
+
+    /* Savefiles are saved in their own areas */
+    if (SaveFileList::getSaveFile(fd))
+        return;
+
+    /* Skip the ones that we could not write back. This is also how another
+     * process usually shares a memfd with the game. */
+    int flags = fcntl(fd, F_GETFL);
+    if ((flags == -1) || ((flags & O_ACCMODE) != O_RDWR))
+        return;
+
+    int seals = fcntl(fd, F_GET_SEALS);
+    if ((seals != -1) && (seals & F_SEAL_WRITE))
+        return;
+
+    struct statfs fs;
+    if ((fstatfs(fd, &fs) == -1) || (static_cast<unsigned long>(fs.f_type) == HUGETLBFS_MAGIC))
+        return;
+
+    /* Several file descriptors can refer to the same memfd */
+    for (const FileHandle &other : getFileList()) {
+        if (other.memfdContents && (other.inode == fh.inode) && (other.device == fh.device))
+            return;
+    }
+
+    if (isMemfdMapped(fh))
+        return;
+
+    /* Zeroed memory, so that holes don't need to be read */
+    char* contents = static_cast<char*>(std::calloc(fh.size ? fh.size : 1, 1));
+    if (!contents) {
+        LOG(LL_ERROR, LCF_FILEIO, "Could not allocate %jd bytes to save memfd %s (fd=%d)", static_cast<intmax_t>(fh.size), fh.fileName, fd);
+        return;
+    }
+
+    off_t pos = 0;
+    while (pos < fh.size) {
+        /* Seeking changes the offset, which is set back below */
+        pos = lseek(fd, pos, SEEK_DATA);
+        if (pos == -1)
+            break; // no more data
+
+        off_t end = lseek(fd, pos, SEEK_HOLE);
+        if ((end == -1) || (end > fh.size))
+            end = fh.size;
+
+        while (pos < end) {
+            ssize_t ret = pread(fd, contents + pos, end - pos, pos);
+            if ((ret == -1) && (errno == EINTR))
+                continue;
+            if (ret <= 0) {
+                LOG(LL_ERROR, LCF_FILEIO, "Could not save the contents of memfd %s (fd=%d)", fh.fileName, fd);
+                std::free(contents);
+                lseek(fd, fh.fileOffset, SEEK_SET);
+                return;
+            }
+            pos += ret;
+        }
+    }
+
+    lseek(fd, fh.fileOffset, SEEK_SET);
+    fh.memfdContents = contents;
+    LOG(LL_DEBUG, LCF_FILEIO, "Save %jd bytes of memfd %s (fd=%d)", static_cast<intmax_t>(fh.size), fh.fileName, fd);
+}
+
+static void restoreMemfdContents(const FileHandle &fh)
+{
+    const int fd = fh.fds[0];
+
+    /* The file descriptor may have been closed or reused since the savestate */
+    struct stat fd_stat;
+    if ((fstat(fd, &fd_stat) == -1) || (fd_stat.st_ino != fh.inode) || (fd_stat.st_dev != fh.device)) {
+        LOG(LL_WARN, LCF_FILEIO, "Memfd %s (fd=%d) is not opened anymore, could not restore its contents", fh.fileName, fd);
+        return;
+    }
+
+    if ((fd_stat.st_size != fh.size) && (ftruncate(fd, fh.size) == -1))
+        LOG(LL_ERROR, LCF_FILEIO, "Could not restore the size of memfd %s (fd=%d): %s", fh.fileName, fd, strerror(errno));
+
+    if (fh.size == 0)
+        return;
+
+    /* Zero the whole file, so that only the other pages have to be written */
+    bool zeroed = (fallocate(fd, FALLOC_FL_PUNCH_HOLE | FALLOC_FL_KEEP_SIZE, 0, fh.size) == 0);
+    const off_t page_size = Utils::getPageSize();
+
+    for (off_t page = 0; page < fh.size; page += page_size) {
+        off_t end = std::min(page + page_size, fh.size);
+
+        if (zeroed && std::all_of(fh.memfdContents + page, fh.memfdContents + end, [](char c) { return c == 0; }))
+            continue;
+
+        for (off_t pos = page; pos < end;) {
+            ssize_t ret = pwrite(fd, fh.memfdContents + pos, end - pos, pos);
+            if ((ret == -1) && (errno == EINTR))
+                continue;
+            if (ret <= 0) {
+                LOG(LL_ERROR, LCF_FILEIO, "Could not restore the contents of memfd %s (fd=%d)", fh.fileName, fd);
+                return;
+            }
+            pos += ret;
+        }
+    }
+    LOG(LL_DEBUG, LCF_FILEIO, "Restore %jd bytes of memfd %s (fd=%d)", static_cast<intmax_t>(fh.size), fh.fileName, fd);
+}
+#endif
+
+void recoverMemfdContents(bool restore)
+{
+    for (FileHandle &fh : getFileList()) {
+        if (!fh.memfdContents)
+            continue;
+#ifdef __linux__
+        if (restore)
+            restoreMemfdContents(fh);
+#endif
+        std::free(fh.memfdContents);
+        fh.memfdContents = nullptr;
+    }
+}
+
 void trackAllFiles()
 {
     updateAllFiles();
@@ -234,6 +387,10 @@ void trackAllFiles()
     
     for (FileHandle &fh : filehandles) {
         trackFile(fh);
+#ifdef __linux__
+        if ((fh.type == FileHandle::FILE_MEMFD) && fh.needsTracking())
+            saveMemfdContents(fh);
+#endif
     }
 }
 

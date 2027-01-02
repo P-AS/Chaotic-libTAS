@@ -813,6 +813,11 @@ Everything shared by the two programs has another name here:
 
 ## Testing and debugging
 
+- A memfd that the game uses without mapping it all is copied in memory before
+  saving a state (`saveMemfdContents()`), and written back after loading. Fully
+  mapped ones are saved with the memory, and savefiles in their own areas.
+  Upstream only restores the offset (checked at b23d8c01), so its own test
+  `memfd_state` fails there.
 - Software rendering selects lavapipe with `VK_LOADER_DRIVERS_SELECT` (upstream)
   and, for loaders that ignore it, with `VK_DRIVER_FILES` and `VK_ICD_FILENAMES`
   listing the files found. Keep this fallback when merging upstream.
@@ -983,9 +988,11 @@ Everything shared by the two programs has another name here:
 
 ## Open problems
 
-- The unit test `memfd_state` fails: loading a state restores the offset of a
-  memfd, but not its contents (only mapped memfds are saved). The test and the
-  code are upstream's, where it fails too (checked at b23d8c01 on aarch64).
+- A memfd (not a savefile) that the game closes after a state was saved is not
+  recreated when loading it. One that is only readable, write-sealed or in huge
+  pages is not restored, unless it is fully mapped.
+- Incremental savestates (`savestate_settings=1`) crash the unit tests when
+  loading, even `basic` (seen on aarch64, cause not looked for).
 - Reading the mouse outside of X11 windows on Wayland: see the section "Pointer
   position outside of X11 windows" for what is left (several monitors, rotated
   outputs, Weston, WSLg).

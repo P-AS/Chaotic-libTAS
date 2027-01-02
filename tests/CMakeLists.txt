@@ -1,4 +1,4 @@
-# Unit tests from upstream libTAS: each test program is run by libTAS, and its
+# Unit tests, most of them from upstream libTAS: each test program is run by libTAS, and its
 # output is compared with the one in outputs/. See run-tests.sh
 enable_language(C)
 pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
@@ -7,7 +7,7 @@ pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
 # tests/ subdirectory of the build directory
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-foreach(_test basic fd_content mmap_types memfd_state pipes altstack tls_threads thread_restore)
+foreach(_test basic fd_content mmap_types memfd_state memfd_contents pipes altstack tls_threads thread_restore)
     add_executable(${_test} ${_test}.c)
     target_link_libraries(${_test} PRIVATE PkgConfig::SDL2 Threads::Threads)
 

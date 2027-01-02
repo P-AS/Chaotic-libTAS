@@ -1,0 +1,30 @@
+after save grown: size=12288 start=AAAA end=ZZZZ offset=0 small=1
+after save shrunk: size=12288 start=AAAA end=ZZZZ offset=1 small=1
+after save empty: size=0 start=.... end=.... offset=0 small=1
+after save sparse: size=4294967296 start=AAAA end=ZZZZ offset=3 small=1
+after save partial: size=12288 start=AAAA end=ZZZZ offset=4 small=1
+after save mapped: size=12288 start=AAAA end=ZZZZ offset=5 small=1
+after save duped: size=12288 start=AAAA end=ZZZZ offset=6 small=1
+changed grown: size=20000 start=AAAA end=.... offset=50 small=1
+changed shrunk: size=100 start=AAAA end=.... offset=50 small=1
+changed empty: size=9 start=not  end=mpty offset=50 small=1
+changed sparse: size=4294967296 start=BBBB end=BBBB offset=50 small=1
+changed partial: size=12288 start=BBBB end=BBBB offset=50 small=1
+changed mapped: size=12288 start=BBBB end=BBBB offset=50 small=1
+changed duped: size=12288 start=BBBB end=ZZZZ offset=50 small=1
+mapped memory: BBBB BBBB
+after save grown: size=12288 start=AAAA end=ZZZZ offset=0 small=1
+after save shrunk: size=12288 start=AAAA end=ZZZZ offset=1 small=1
+after save empty: size=0 start=.... end=.... offset=0 small=1
+after save sparse: size=4294967296 start=AAAA end=ZZZZ offset=3 small=1
+after save partial: size=12288 start=AAAA end=ZZZZ offset=4 small=1
+after save mapped: size=12288 start=AAAA end=ZZZZ offset=5 small=1
+after save duped: size=12288 start=AAAA end=ZZZZ offset=6 small=1
+changed grown: size=20000 start=AAAA end=.... offset=50 small=1
+changed shrunk: size=100 start=AAAA end=.... offset=50 small=1
+changed empty: size=9 start=not  end=mpty offset=50 small=1
+changed sparse: size=4294967296 start=BBBB end=BBBB offset=50 small=1
+changed partial: size=12288 start=BBBB end=BBBB offset=50 small=1
+changed mapped: size=12288 start=BBBB end=BBBB offset=50 small=1
+changed duped: size=12288 start=BBBB end=ZZZZ offset=50 small=1
+mapped memory: BBBB BBBB

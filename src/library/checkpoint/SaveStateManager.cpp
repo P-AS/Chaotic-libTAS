@@ -510,6 +510,10 @@ int SaveStateManager::checkpoint(int slot)
     /* Restoring the game alternate stack (if any) */
     AltStack::restoreStack();
 
+    /* Only the copies are freed after saving a state. This must be done BEFORE
+     * recovering the offsets, as it also recovers the sizes. */
+    FileHandleList::recoverMemfdContents(restoreInProgress);
+
     /* We recover the offset of all opened files. This must also be done BEFORE
      * resuming threads.
      */

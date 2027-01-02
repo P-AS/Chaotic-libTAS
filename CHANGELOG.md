@@ -435,6 +435,8 @@
   including those that only read VK_ICD_FILENAMES
 * Fix a crash when a game uses a NULL joystick, such as after failing to open it
 * Fix saving a state changing the offset of memfds mapped by the game
+* Restore the contents and size of memfds that the game does not map when
+  loading a state
 
 ## [1.4.8] - 2026-05-14
 ### Added
