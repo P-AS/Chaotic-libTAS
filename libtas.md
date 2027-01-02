@@ -818,6 +818,7 @@ Everything shared by the two programs has another name here:
   is a small SDL2 program run by libTAS with a Lua script, and its output is
   compared with `tests/outputs/`. They need an X server. The script deletes each
   test program after running it, so build again before running `ctest` again.
+  The CI runs them on x86_64 and aarch64, without `memfd_state`.
 - Recreating an exited thread without `CAP_CHECKPOINT_RESTORE` uses `clone()`.
   The aarch64 wrapper in assembly never set the new stack and crashed; it now
   calls glibc `clone()` as on x86_64. The test `thread_restore` covers it.
@@ -978,7 +979,7 @@ Everything shared by the two programs has another name here:
 
 - The unit test `memfd_state` fails: loading a state restores the offset of a
   memfd, but not its contents (only mapped memfds are saved). The test and the
-  code are upstream's.
+  code are upstream's, where it fails too (checked at b23d8c01 on aarch64).
 - SDL: since upstream's joystick structs, `SDL_JoystickClose(NULL)` and
   `SDL_GameControllerGetJoystick(NULL)` crash (seen in the code, not run).
 - Reading the mouse outside of X11 windows on Wayland: see the section "Pointer

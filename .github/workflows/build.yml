@@ -179,6 +179,42 @@ jobs:
           path: dist/Chaotic-libTAS-appimage-${{ matrix.arch }}${{ matrix.suffix }}-${{ env.BUILD_ID }}.AppImage
           archive: false
 
+  # Not in a container, whose seccomp filter restricts system calls used by
+  # libTAS
+  test:
+    name: Test (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-26.04
+          - arch: aarch64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends devscripts equivs fakeroot libsdl2-dev xvfb xauth
+          sudo mk-build-deps --install --remove --tool "apt-get --yes --no-install-recommends" debian/control
+
+      - name: Build
+        run: |
+          cmake -S . -B build -DLIBTAS_BUILD_TESTS=ON
+          cmake --build build -j$(nproc)
+
+      # memfd_state is skipped, as the contents of a memfd are not restored yet
+      # (see libtas.md)
+      - name: Run the unit tests
+        run: xvfb-run -a ctest --test-dir build --output-on-failure -E '^memfd_state$'
+
   # The library loaded in games uses the glibc of the system, so the one of the
   # Anylinux AppImage is built on an old distribution
   anylinux-library:

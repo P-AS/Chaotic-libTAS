@@ -111,6 +111,7 @@
   of this fork where both fixed the same problem
 * Unit tests can be built with the LIBTAS_BUILD_TESTS CMake option and run
   with ctest
+* CI: run the unit tests on x86_64 and aarch64, except memfd_state
 
 ### Changed
 
