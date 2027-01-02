@@ -98,6 +98,8 @@ choices, debugging techniques, and what is still open.
 
 ## Commits and pull requests
 
+- Separate commits are always preferred: one per topic, each with its own
+  changelog entry.
 - Never credit an AI model or tool in a commit or pull request: no
   `Co-Authored-By:` (or similar) trailer for it, and no "Generated with"
   line.
