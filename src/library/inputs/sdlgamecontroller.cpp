@@ -207,6 +207,9 @@ bool mySDL_GameControllerReportEvents(int index)
 /* Override */ SDL_Joystick* SDL_GameControllerGetJoystick(SDL_GameController* gamecontroller)
 {
     LOGTRACE(LCF_SDL | LCF_JOYSTICK, "%s call with id %d", __func__, gamecontroller?gamecontroller->id:-1);
+    if (!gamecontroller)
+        return NULL;
+
     return gamecontroller->joystick;
 }
 

@@ -433,6 +433,7 @@
   CAP_CHECKPOINT_RESTORE
 * Vulkan: loaders older than 1.3.234 use lavapipe with software rendering again,
   including those that only read VK_ICD_FILENAMES
+* Fix a crash when a game uses a NULL joystick, such as after failing to open it
 
 ## [1.4.8] - 2026-05-14
 ### Added

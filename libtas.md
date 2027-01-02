@@ -879,6 +879,9 @@ Everything shared by the two programs has another name here:
   solution, which replaced the one of this fork when it was merged in January
   2027). So games now also get `SDL_JOY*` events for it, which may desync movies
   made with a game controller before.
+- SDL joystick functions accept a NULL joystick, which a game gets when it opens
+  a joystick while no controller is set and ignores the failure. Upstream's
+  joystick structs crash there (checked at b23d8c01), so we check for NULL.
 - `utils/simplestsdl12game.c` (SDL 1.2), `utils/simplestgame.c` (SDL2) and
   `utils/simplestsdl3game.c` (SDL3) are minimal games: `gcc
   utils/simplestsdl3game.c -o utils/simplestsdl3game $(pkg-config --cflags --libs
@@ -983,8 +986,6 @@ Everything shared by the two programs has another name here:
 - The unit test `memfd_state` fails: loading a state restores the offset of a
   memfd, but not its contents (only mapped memfds are saved). The test and the
   code are upstream's, where it fails too (checked at b23d8c01 on aarch64).
-- SDL: since upstream's joystick structs, `SDL_JoystickClose(NULL)` and
-  `SDL_GameControllerGetJoystick(NULL)` crash (seen in the code, not run).
 - Reading the mouse outside of X11 windows on Wayland: see the section "Pointer
   position outside of X11 windows" for what is left (several monitors, rotated
   outputs, Weston, WSLg).
