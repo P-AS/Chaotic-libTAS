@@ -27,6 +27,17 @@ as the change itself. Do not wait to be asked.
   When a later change alters, renames or reverts something, add a new entry
   that says so, and leave the old one as it is.
 
+## Merging upstream
+
+1. This is a soft fork of [libTAS](https://github.com/clementgallet/libTAS)
+   (upstream).
+2. Commits and solutions (for a problem) from upstream take precedence over
+   commits and solutions from this fork.
+
+When both fixed the same problem, keep upstream's solution and remove ours. What
+ours covers and upstream's does not, such as a fallback for older systems, is
+kept on top of it.
+
 ## Command-line options
 
 When testing or automating libTAS, prefer the command-line options (such as
