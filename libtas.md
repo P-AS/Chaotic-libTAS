@@ -813,6 +813,9 @@ Everything shared by the two programs has another name here:
 
 ## Testing and debugging
 
+- Software rendering selects lavapipe with `VK_LOADER_DRIVERS_SELECT` (upstream)
+  and, for loaders that ignore it, with `VK_DRIVER_FILES` and `VK_ICD_FILENAMES`
+  listing the files found. Keep this fallback when merging upstream.
 - The unit tests of upstream (`tests/`) are built with
   `-DLIBTAS_BUILD_TESTS=ON` and run with `ctest` in the build directory. Each one
   is a small SDL2 program run by libTAS with a Lua script, and its output is

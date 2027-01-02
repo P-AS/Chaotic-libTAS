@@ -431,6 +431,8 @@
 * Don't ask to download old libraries in non-interactive mode
 * aarch64: fix a crash when loading a state has to recreate a thread, without
   CAP_CHECKPOINT_RESTORE
+* Vulkan: loaders older than 1.3.234 use lavapipe with software rendering again,
+  including those that only read VK_ICD_FILENAMES
 
 ## [1.4.8] - 2026-05-14
 ### Added
