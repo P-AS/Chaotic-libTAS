@@ -35,6 +35,29 @@ existing options are not sufficient for what you need, expand them (add the
 missing keys to `Config::applyCliSetting()` or add a new option) instead of
 working around them, and record it in `CHANGELOG.md`.
 
+## Running programs with windows
+
+Run everything that can open a window (libTAS, games, unit tests) inside one
+persistent rootful Xwayland window, never directly on the user's display.
+
+- The window does not close: not at the end of a task, a turn or a session.
+  Only close it when the user asks.
+- A background task of the agent is not enough, as it stops with the session.
+  Start it as a user service, if `systemctl --user is-active claude-xwayland`
+  says that it is not running:
+
+  ```
+  systemd-run --user --unit=claude-xwayland \
+      --setenv=WAYLAND_DISPLAY=$WAYLAND_DISPLAY -p Restart=on-failure \
+      /usr/bin/Xwayland :7 -decorate -noreset -geometry 1280x720
+  ```
+
+- If display `:7` is taken, use another free number.
+- Run programs with `DISPLAY` set to it, `WAYLAND_DISPLAY` unset and
+  `QT_QPA_PLATFORM=xcb`, otherwise they open on the Wayland session.
+- Nothing must wait on a dialog in that window: use `-n`, with fresh config
+  folders so that the settings of the user are not touched.
+
 ## Wine
 
 `wine.md` documents everything about running Windows games through Wine:

@@ -190,6 +190,7 @@
   use -n -s prevent_savefiles=false instead
 * The lavapipe Vulkan driver is only selected by name, so Vulkan loaders older
   than 1.3.234 no longer use it with software rendering
+* Agents: run programs with windows in a persistent rootful Xwayland window
 
 ### Fixed
 
